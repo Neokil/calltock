@@ -1,0 +1,299 @@
+import AppKit
+import Combine
+import Foundation
+import ServiceManagement
+
+@MainActor
+final class AppState: ObservableObject {
+    @Published private(set) var calendars: [CalendarSource] = []
+    @Published private(set) var events: [CalendarEvent] = []
+    @Published private(set) var isConnected = false
+    @Published private(set) var isRefreshing = false
+    @Published private(set) var lastRefresh: Date?
+    @Published private(set) var clockTick = Date.now
+    @Published var errorMessage: String?
+    @Published var selectedDate = Date.now.dayStart
+    @Published var selectedEvent: CalendarEvent?
+    @Published var showPastEvents = false
+    @Published var isPaused = UserDefaults.standard.bool(forKey: "remindersPaused") {
+        didSet { UserDefaults.standard.set(isPaused, forKey: "remindersPaused") }
+    }
+    @Published var reminderLeadMinutes = UserDefaults.standard.object(forKey: "reminderLeadMinutes") as? Int ?? 1 {
+        didSet { UserDefaults.standard.set(reminderLeadMinutes, forKey: "reminderLeadMinutes") }
+    }
+    @Published var calendarRefreshIntervalMinutes = UserDefaults.standard.object(forKey: "calendarRefreshIntervalMinutes") as? Int ?? 1 {
+        didSet { UserDefaults.standard.set(calendarRefreshIntervalMinutes, forKey: "calendarRefreshIntervalMinutes") }
+    }
+    @Published var playSound = UserDefaults.standard.object(forKey: "playReminderSound") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(playSound, forKey: "playReminderSound") }
+    }
+    @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @Published var googleOAuthClientID = UserDefaults.standard.string(forKey: "googleOAuthClientID") ?? "" {
+        didSet { UserDefaults.standard.set(googleOAuthClientID, forKey: "googleOAuthClientID") }
+    }
+    @Published var pendingAlert: CalendarEvent?
+
+    private let client = GoogleCalendarClient()
+    private var selectedCalendarIDs = Set(UserDefaults.standard.stringArray(forKey: "selectedCalendarIDs") ?? [])
+    private var hasCalendarSelection = UserDefaults.standard.object(forKey: "selectedCalendarIDs") != nil
+    private var dismissedEventIDs = Set(UserDefaults.standard.stringArray(forKey: "dismissedEventIDs") ?? [])
+    private var startReminderIDs = Set(UserDefaults.standard.stringArray(forKey: "startReminderIDs") ?? [])
+    private var snoozedUntil: [String: Date] = UserDefaults.standard.dictionary(forKey: "snoozedUntil") as? [String: Date] ?? [:]
+    private var timer: Timer?
+    private var reminderTimer: Timer?
+    private var lastRefreshAttempt: Date = .distantPast
+
+    init() {
+        isConnected = client.isConnected
+        timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.clockTick = .now
+                if Date.now.timeIntervalSince(self.lastRefreshAttempt) >= TimeInterval(self.calendarRefreshIntervalMinutes * 60) { await self.refresh() }
+            }
+        }
+        reminderTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.evaluateReminders() }
+        }
+        Task { await refresh() }
+    }
+
+    deinit {
+        timer?.invalidate()
+        reminderTimer?.invalidate()
+    }
+
+    var statusLine: String {
+        if let active = activeMeeting {
+            let remaining = max(0, Int(active.end.timeIntervalSinceNow / 60))
+            if let next = nextMeeting(after: active) {
+                let gap = max(0, Int(next.start.timeIntervalSince(active.end) / 60))
+                let nextIn = max(0, Int(ceil(next.start.timeIntervalSinceNow / 60)))
+                return "Ends \(remaining)m · Next \(nextIn)m · \(gap)m break"
+            }
+            return "Ends in \(remaining)m"
+        }
+        guard let next = nextMeeting() else { return isConnected ? "No upcoming meeting" : "Connect Google Calendar" }
+        let minutes = max(0, Int(ceil(next.start.timeIntervalSinceNow / 60)))
+        return minutes < 60 ? "Next in \(minutes)m" : "Next in \(minutes / 60)h \(minutes % 60)m"
+    }
+
+    var statusAccessibilityLabel: String {
+        if let active = activeMeeting {
+            let next = nextMeeting(after: active)
+            if let next {
+                let gap = max(0, Int(next.start.timeIntervalSince(active.end) / 60))
+                return "\(active.title), ends \(active.end.formatted(date: .omitted, time: .shortened)). Next: \(next.title) at \(next.start.formatted(date: .omitted, time: .shortened)), with \(gap) minutes between meetings."
+            }
+            return "\(active.title), ends at \(active.end.formatted(date: .omitted, time: .shortened))."
+        }
+        guard let next = nextMeeting() else { return statusLine }
+        return "Next meeting: \(next.title), \(next.start.formatted(date: .omitted, time: .shortened))."
+    }
+
+    var activeMeeting: CalendarEvent? {
+        events.first { !$0.isAllDay && $0.start <= .now && $0.end > .now }
+    }
+
+    var upcomingEvents: [CalendarEvent] {
+        events.filter { !$0.isAllDay && $0.start > .now && !$0.isDeclined }
+    }
+
+    var selectedDayEvents: [CalendarEvent] {
+        let day = Calendar.current.startOfDay(for: selectedDate)
+        guard let endOfDay = Calendar.current.date(byAdding: .day, value: 1, to: day) else { return [] }
+        return events.filter { $0.start < endOfDay && $0.end > day }
+    }
+
+    var visibleSelectedDayEvents: [CalendarEvent] {
+        let list = selectedDayEvents
+        return Calendar.current.isDateInToday(selectedDate) && !showPastEvents ? list.filter { !$0.hasEnded } : list
+    }
+
+    var eventDays: Set<Date> {
+        Set(events.map { Calendar.current.startOfDay(for: $0.start) })
+    }
+
+    var selectedCalendars: Set<String> {
+        hasCalendarSelection ? selectedCalendarIDs : Set(calendars.map(\.id))
+    }
+
+    func selectDate(_ date: Date) {
+        selectedDate = Calendar.current.startOfDay(for: date)
+        showPastEvents = false
+        selectedEvent = nil
+    }
+
+    func isCalendarEnabled(_ calendar: CalendarSource) -> Bool {
+        selectedCalendars.contains(calendar.id)
+    }
+
+    func toggleCalendar(_ calendar: CalendarSource) {
+        if !hasCalendarSelection {
+            selectedCalendarIDs = Set(calendars.map(\.id))
+            hasCalendarSelection = true
+        }
+        if selectedCalendarIDs.contains(calendar.id) {
+            selectedCalendarIDs.remove(calendar.id)
+        } else {
+            selectedCalendarIDs.insert(calendar.id)
+        }
+        UserDefaults.standard.set(Array(selectedCalendarIDs), forKey: "selectedCalendarIDs")
+        Task { await refreshEvents() }
+    }
+
+    func connect() async {
+        errorMessage = nil
+        do {
+            try await client.connect(clientID: googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines))
+            isConnected = true
+            await refresh()
+        } catch {
+            isConnected = client.isConnected
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func disconnect() {
+        client.disconnect()
+        isConnected = false
+        calendars = []
+        events = []
+        pendingAlert = nil
+        selectedEvent = nil
+        dismissedEventIDs = []
+        startReminderIDs = []
+        snoozedUntil = [:]
+        UserDefaults.standard.removeObject(forKey: "selectedCalendarIDs")
+        UserDefaults.standard.removeObject(forKey: "dismissedEventIDs")
+        UserDefaults.standard.removeObject(forKey: "startReminderIDs")
+        UserDefaults.standard.removeObject(forKey: "snoozedUntil")
+        lastRefresh = nil
+        errorMessage = nil
+    }
+
+    func refresh() async {
+        lastRefreshAttempt = .now
+        guard isConnected else { return }
+        isRefreshing = true
+        errorMessage = nil
+        do {
+            calendars = try await client.calendars()
+            if !hasCalendarSelection {
+                selectedCalendarIDs = Set(calendars.map(\.id))
+            } else {
+                selectedCalendarIDs.formIntersection(calendars.map(\.id))
+            }
+            try await fetchEvents()
+            lastRefresh = .now
+            evaluateReminders()
+        } catch {
+            errorMessage = error.localizedDescription
+            if case GoogleCalendarError.missingCredentials = error { isConnected = false }
+        }
+        isRefreshing = false
+    }
+
+    func refreshEvents() async {
+        guard isConnected else { return }
+        isRefreshing = true
+        do {
+            try await fetchEvents()
+            lastRefresh = .now
+            errorMessage = nil
+            evaluateReminders()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        isRefreshing = false
+    }
+
+    private func fetchEvents() async throws {
+        guard !selectedCalendars.isEmpty else { events = []; return }
+        let from = Calendar.current.date(byAdding: .day, value: -1, to: Date.now.dayStart) ?? .now
+        let through = Calendar.current.date(byAdding: .day, value: 60, to: from) ?? .now
+        events = try await client.events(calendarIDs: Array(selectedCalendars), from: from, through: through)
+    }
+
+    func nextMeeting(after event: CalendarEvent? = nil) -> CalendarEvent? {
+        if let event {
+            return events
+                .filter { !$0.isAllDay && !$0.isDeclined && $0.id != event.id && $0.start > event.start && $0.end > .now }
+                .min { $0.start < $1.start }
+        }
+        return upcomingEvents.first
+    }
+
+    func setPaused(_ value: Bool) { isPaused = value }
+
+    func dismissAlert() {
+        guard let event = pendingAlert else { return }
+        dismissedEventIDs.insert(event.id)
+        persistHandledState()
+        pendingAlert = nil
+    }
+
+    func joinAlert() {
+        guard let event = pendingAlert, let url = event.joinURL else { return }
+        NSWorkspace.shared.open(url)
+        dismissedEventIDs.insert(event.id)
+        persistHandledState()
+        pendingAlert = nil
+    }
+
+    func snoozeAlert(seconds: Int) {
+        guard let event = pendingAlert else { return }
+        let proposed = Date.now.addingTimeInterval(TimeInterval(seconds))
+        guard proposed < event.start else { return }
+        snoozedUntil[event.id] = proposed
+        UserDefaults.standard.set(snoozedUntil, forKey: "snoozedUntil")
+        pendingAlert = nil
+    }
+
+    func remindAtStart() {
+        guard let event = pendingAlert else { return }
+        startReminderIDs.insert(event.id)
+        UserDefaults.standard.set(Array(startReminderIDs), forKey: "startReminderIDs")
+        snoozedUntil.removeValue(forKey: event.id)
+        UserDefaults.standard.set(snoozedUntil, forKey: "snoozedUntil")
+        pendingAlert = nil
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+            launchAtLogin = enabled
+        } catch {
+            errorMessage = "Could not change launch-at-login: \(error.localizedDescription)"
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+
+    private func evaluateReminders() {
+        guard !isPaused, pendingAlert == nil, reminderLeadMinutes > 0 else { return }
+        let now = Date.now
+        for event in events where !event.isAllDay && !event.isDeclined && event.end > now {
+            guard !dismissedEventIDs.contains(event.id) else { continue }
+            if let snooze = snoozedUntil[event.id] {
+                if now >= snooze && now < event.start { pendingAlert = event; return }
+                continue
+            }
+            if startReminderIDs.contains(event.id) {
+                if now >= event.start && now < event.start.addingTimeInterval(30) {
+                    pendingAlert = event
+                    startReminderIDs.remove(event.id)
+                    UserDefaults.standard.set(Array(startReminderIDs), forKey: "startReminderIDs")
+                    return
+                }
+                continue
+            }
+            let trigger = event.start.addingTimeInterval(TimeInterval(-reminderLeadMinutes * 60))
+            if now >= trigger && now < event.start { pendingAlert = event; return }
+        }
+    }
+
+    private func persistHandledState() {
+        UserDefaults.standard.set(Array(dismissedEventIDs), forKey: "dismissedEventIDs")
+    }
+}

@@ -3,117 +3,135 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var state: AppState
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Form {
-            Section("Google Calendar") {
-                LabeledContent("Account", value: state.isConnected ? "Connected" : "Not connected")
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("OAuth client ID")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    TextField("123456789.apps.googleusercontent.com", text: $state.googleOAuthClientID)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 11, design: .monospaced))
-                        .disabled(state.isConnected)
+        VStack(spacing: 0) {
+            HStack {
+                Button {
+                    dismiss()
+                } label: {
+                    Label("Back", systemImage: "chevron.left")
+                        .font(.system(size: 12, weight: .medium))
                 }
-                Text("Create a Desktop app OAuth client in Google Cloud and enable the Google Calendar API. The client ID is public and is not a password.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    if state.isConnected {
-                        Button("Reconnect") { Task { await state.connect() } }
-                        Button("Disconnect", role: .destructive) { state.disconnect() }
-                    } else {
-                        Button {
-                            Task { await state.connect() }
-                        } label: {
-                            Label("Sign in with Google", systemImage: "person.crop.circle.badge.checkmark")
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(CallTockStyle.accent)
-                        .disabled(state.googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
-                if state.isConnected {
-                    Link("Manage CallTock access in your Google Account", destination: URL(string: "https://myaccount.google.com/permissions")!)
-                        .font(.caption)
-                    Text("CallTock requests read-only access to event details and your calendar list.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back to calendar")
+                Spacer()
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .overlay(alignment: .bottom) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
 
-            if state.isConnected {
-                Section("Calendars to show") {
-                    if state.calendars.isEmpty {
-                        Text("Loading calendars…")
+            Form {
+                Section("Google Calendar") {
+                    LabeledContent("Account", value: state.isConnected ? "Connected" : "Not connected")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("OAuth client ID")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(state.calendars) { calendar in
-                            Toggle(isOn: Binding(
-                                get: { state.isCalendarEnabled(calendar) },
-                                set: { _ in state.toggleCalendar(calendar) }
-                            )) {
-                                HStack(spacing: 6) {
-                                    Text(calendar.title)
-                                    if calendar.primary == true {
-                                        Text("PRIMARY")
-                                            .font(.system(size: 8, weight: .bold))
-                                            .foregroundStyle(.secondary)
+                        TextField("123456789.apps.googleusercontent.com", text: $state.googleOAuthClientID)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 11, design: .monospaced))
+                            .disabled(state.isConnected)
+                    }
+                    Text("Create a Desktop app OAuth client in Google Cloud and enable the Google Calendar API. The client ID is public and is not a password.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        if state.isConnected {
+                            Button("Reconnect") { Task { await state.connect() } }
+                            Button("Disconnect", role: .destructive) { state.disconnect() }
+                        } else {
+                            Button {
+                                Task { await state.connect() }
+                            } label: {
+                                Label("Sign in with Google", systemImage: "person.crop.circle.badge.checkmark")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(CallTockStyle.accent)
+                            .disabled(state.googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                    if state.isConnected {
+                        Link("Manage CallTock access in your Google Account", destination: URL(string: "https://myaccount.google.com/permissions")!)
+                            .font(.caption)
+                        Text("CallTock requests read-only access to event details and your calendar list.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                if state.isConnected {
+                    Section("Calendars to show") {
+                        if state.calendars.isEmpty {
+                            Text("Loading calendars…")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ForEach(state.calendars) { calendar in
+                                Toggle(isOn: Binding(
+                                    get: { state.isCalendarEnabled(calendar) },
+                                    set: { _ in state.toggleCalendar(calendar) }
+                                )) {
+                                    HStack(spacing: 6) {
+                                        Text(calendar.title)
+                                        if calendar.primary == true {
+                                            Text("PRIMARY")
+                                                .font(.system(size: 8, weight: .bold))
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                Section("Calendar refresh") {
-                    Picker("Automatically refresh", selection: $state.calendarRefreshIntervalMinutes) {
-                        Text("Every minute").tag(1)
-                        Text("Every 5 minutes").tag(5)
-                        Text("Every 15 minutes").tag(15)
-                        Text("Every 30 minutes").tag(30)
-                    }
-                }
-
-                Section("Meeting reminders") {
-                    Picker("Remind me", selection: $state.reminderLeadMinutes) {
-                        Text("Off").tag(0)
-                        ForEach([1, 2, 3, 5, 10, 15, 30], id: \.self) { minutes in
-                            Text("\(minutes) minute\(minutes == 1 ? "" : "s") before").tag(minutes)
+                    Section("Calendar refresh") {
+                        Picker("Automatically refresh", selection: $state.calendarRefreshIntervalMinutes) {
+                            Text("Every minute").tag(1)
+                            Text("Every 5 minutes").tag(5)
+                            Text("Every 15 minutes").tag(15)
+                            Text("Every 30 minutes").tag(30)
                         }
                     }
-                    Toggle("Play a sound", isOn: $state.playSound)
-                    Toggle("Pause all reminders", isOn: $state.isPaused)
-                    Toggle("Launch at login", isOn: Binding(
-                        get: { state.launchAtLogin },
-                        set: { state.setLaunchAtLogin($0) }
-                    ))
-                }
-            }
 
-            if let error = state.errorMessage {
-                Section("Connection status") {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                    Section("Meeting reminders") {
+                        Picker("Remind me", selection: $state.reminderLeadMinutes) {
+                            Text("Off").tag(0)
+                            ForEach([1, 2, 3, 5, 10, 15, 30], id: \.self) { minutes in
+                                Text("\(minutes) minute\(minutes == 1 ? "" : "s") before").tag(minutes)
+                            }
+                        }
+                        Toggle("Play a sound", isOn: $state.playSound)
+                        Toggle("Pause all reminders", isOn: $state.isPaused)
+                        Toggle("Launch at login", isOn: Binding(
+                            get: { state.launchAtLogin },
+                            set: { state.setLaunchAtLogin($0) }
+                        ))
+                    }
+                }
+
+                if let error = state.errorMessage {
+                    Section("Connection status") {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Section {
+                    Text("Calendar details stay on this Mac. Google sign-in opens in your default browser.")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-
-            Section {
-                Text("Calendar details stay on this Mac. Google sign-in opens in your default browser.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .formStyle(.grouped)
+            .padding(.top, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .formStyle(.grouped)
-        .padding(.top, 8)
-        .navigationTitle("Settings")
         .frame(width: 410, height: 610)
     }
 }

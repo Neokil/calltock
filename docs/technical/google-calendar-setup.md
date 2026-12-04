@@ -24,7 +24,9 @@ Google Workspace administrators can still block or limit third-party OAuth clien
 
 ## Local development
 
-Use a separate Google Cloud project for development if you later create a production OAuth project. The Desktop OAuth client secret is optional for token exchange and must not be treated as confidential in a desktop app.
+Use a separate Google Cloud project for development if you later create a production OAuth project. Google documents the Desktop OAuth client secret as optional. If your token endpoint requires one, CallTock's local `make run` target reads `OAUTH_CLIENT_SECRET` from an ignored `.env` file and passes it only to the token and refresh requests. The secret is not copied into the app bundle or source control. Desktop app secrets cannot be kept confidential in a distributed app; use this only for your local development build.
+
+For local development, create `.env` from `.env.example`. `make run` also reads `OAUTH_CLIENT_ID` as the initial value for the Settings field when no client ID has already been saved.
 
 ## References
 

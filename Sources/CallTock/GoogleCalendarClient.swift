@@ -99,7 +99,13 @@ final class GoogleCalendarClient {
             challenge: challenge,
             state: state
         )
-        tokens = try await exchange(code: code, verifier: verifier, redirectURI: redirectURI, clientID: clientID)
+        tokens = try await exchange(
+            code: code,
+            verifier: verifier,
+            redirectURI: redirectURI,
+            clientID: clientID,
+            clientSecret: configuredClientSecret
+        )
     }
 
     func calendars() async throws -> [CalendarSource] {
@@ -308,25 +314,35 @@ final class GoogleCalendarClient {
         }
     }
 
-    private func exchange(code: String, verifier: String, redirectURI: String, clientID: String) async throws -> OAuthTokens {
-        try await tokenRequest([
+    private func exchange(code: String, verifier: String, redirectURI: String, clientID: String, clientSecret: String?) async throws -> OAuthTokens {
+        var parameters = [
             "client_id": clientID,
             "code": code,
             "code_verifier": verifier,
             "redirect_uri": redirectURI,
             "grant_type": "authorization_code"
-        ], previousRefreshToken: nil)
+        ]
+        if let clientSecret { parameters["client_secret"] = clientSecret }
+        return try await tokenRequest(parameters, previousRefreshToken: nil)
+    }
+
+    private var configuredClientSecret: String? {
+        guard let secret = ProcessInfo.processInfo.environment["OAUTH_CLIENT_SECRET"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !secret.isEmpty else { return nil }
+        return secret
     }
 
     private func validAccessToken() async throws -> String {
         guard let tokens else { throw GoogleCalendarError.missingCredentials }
         if tokens.expiresAt > Date.now.addingTimeInterval(60) { return tokens.accessToken }
         let clientID = UserDefaults.standard.string(forKey: "googleOAuthClientID") ?? ""
-        let refreshed = try await tokenRequest([
+        var parameters = [
             "client_id": clientID,
             "refresh_token": tokens.refreshToken,
             "grant_type": "refresh_token"
-        ], previousRefreshToken: tokens.refreshToken)
+        ]
+        if let clientSecret = configuredClientSecret { parameters["client_secret"] = clientSecret }
+        let refreshed = try await tokenRequest(parameters, previousRefreshToken: tokens.refreshToken)
         self.tokens = refreshed
         return refreshed.accessToken
     }

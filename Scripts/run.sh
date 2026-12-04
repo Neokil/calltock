@@ -22,4 +22,10 @@ if pgrep -x CallTock >/dev/null 2>&1; then
     done
 fi
 
+if [ -f "$ROOT/.env" ]; then
+    set -a
+    . "$ROOT/.env"
+    set +a
+fi
+
 open -na "$APP"

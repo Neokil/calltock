@@ -28,7 +28,7 @@ final class AppState: ObservableObject {
         didSet { UserDefaults.standard.set(playSound, forKey: "playReminderSound") }
     }
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @Published var googleOAuthClientID = UserDefaults.standard.string(forKey: "googleOAuthClientID") ?? "" {
+    @Published var googleOAuthClientID = UserDefaults.standard.string(forKey: "googleOAuthClientID") ?? ProcessInfo.processInfo.environment["OAUTH_CLIENT_ID"] ?? "" {
         didSet { UserDefaults.standard.set(googleOAuthClientID, forKey: "googleOAuthClientID") }
     }
     @Published var pendingAlert: CalendarEvent?

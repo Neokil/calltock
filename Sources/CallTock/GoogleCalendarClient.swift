@@ -1,7 +1,7 @@
 import AppKit
 import CryptoKit
 import Foundation
-import Network
+import Darwin
 import Security
 
 private struct OAuthTokens: Codable {
@@ -93,13 +93,12 @@ final class GoogleCalendarClient {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
         let state = try Self.randomURLSafeString(count: 32)
-        let (listener, redirectURI, code) = try await authorizationCode(
+        let (redirectURI, code) = try await authorizationCode(
             clientID: clientID,
             verifier: verifier,
             challenge: challenge,
             state: state
         )
-        listener.cancel()
         tokens = try await exchange(code: code, verifier: verifier, redirectURI: redirectURI, clientID: clientID)
     }
 
@@ -152,29 +151,8 @@ final class GoogleCalendarClient {
         return result.filter { !$0.isDeclined }.sorted { $0.start < $1.start }
     }
 
-    private func authorizationCode(clientID: String, verifier: String, challenge: String, state: String) async throws -> (NWListener, String, String) {
-        let parameters = NWParameters.tcp
-        parameters.requiredInterfaceType = .loopback
-        parameters.acceptLocalOnly = true
-        let listener = try NWListener(using: parameters)
-        let queue = DispatchQueue(label: "com.neokil.calltock.oauth-loopback")
-        let port: UInt16 = try await withCheckedThrowingContinuation { continuation in
-            listener.stateUpdateHandler = { stateValue in
-                switch stateValue {
-                case .ready:
-                    guard let port = listener.port?.rawValue else {
-                        continuation.resume(throwing: GoogleCalendarError.authorization("Could not start the local sign-in callback."))
-                        return
-                    }
-                    continuation.resume(returning: port)
-                case .failed(let error):
-                    continuation.resume(throwing: GoogleCalendarError.authorization("Could not start the local sign-in callback: \(error.localizedDescription)"))
-                default:
-                    break
-                }
-            }
-            listener.start(queue: queue)
-        }
+    private func authorizationCode(clientID: String, verifier: String, challenge: String, state: String) async throws -> (String, String) {
+        let (listenerFD, port) = try Self.makeLoopbackListener()
         let redirectURI = "http://127.0.0.1:\(port)"
 
         var auth = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
@@ -189,47 +167,145 @@ final class GoogleCalendarClient {
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state)
         ]
-        guard let authURL = auth.url else { throw GoogleCalendarError.authorization("Could not create the Google sign-in URL.") }
+        guard let authURL = auth.url else {
+            close(listenerFD)
+            throw GoogleCalendarError.authorization("Could not create the Google sign-in URL.")
+        }
 
-        let code: String = try await withCheckedThrowingContinuation { continuation in
-            listener.newConnectionHandler = { connection in
-                connection.start(queue: queue)
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { data, _, _, error in
-                    guard error == nil, let data, let request = String(data: data, encoding: .utf8),
-                          let firstLine = request.components(separatedBy: "\r\n").first,
-                          let rawPath = firstLine.split(separator: " ").dropFirst().first,
-                          let callbackURL = URL(string: "http://127.0.0.1:\(port)\(rawPath)"),
-                          let parts = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false) else {
-                        Self.reply("Sign-in failed. Return to CallTock and try again.", on: connection, queue: queue)
-                        continuation.resume(throwing: GoogleCalendarError.authorization("Google sign-in returned an invalid response."))
-                        return
-                    }
-                    var values: [String: String] = [:]
-                    for item in parts.queryItems ?? [] { values[item.name] = item.value ?? "" }
-                    Self.reply("Sign-in complete. You can close this browser tab and return to CallTock.", on: connection, queue: queue)
-                    guard values["state"] == state else {
-                        continuation.resume(throwing: GoogleCalendarError.authorization("Google sign-in state did not match. Please try again."))
-                        return
-                    }
-                    if let oauthError = values["error"] {
-                        continuation.resume(throwing: GoogleCalendarError.authorization("Google sign-in was not completed (\(oauthError))."))
-                    } else if let code = values["code"] {
-                        continuation.resume(returning: code)
-                    } else {
-                        continuation.resume(throwing: GoogleCalendarError.authorization("Google did not return an authorization code."))
-                    }
+        let code: String = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let code = try Self.receiveAuthorizationCode(on: listenerFD, port: port, expectedState: state)
+                    continuation.resume(returning: code)
+                } catch {
+                    continuation.resume(throwing: error)
                 }
             }
             DispatchQueue.main.async { NSWorkspace.shared.open(authURL) }
         }
-        return (listener, redirectURI, code)
+        return (redirectURI, code)
     }
 
-    nonisolated private static func reply(_ message: String, on connection: NWConnection, queue: DispatchQueue) {
+    nonisolated private static func makeLoopbackListener() throws -> (Int32, UInt16) {
+        let descriptor = socket(AF_INET, SOCK_STREAM, 0)
+        guard descriptor >= 0 else {
+            throw GoogleCalendarError.authorization("Could not create the local sign-in callback socket: \(String(cString: strerror(errno))).")
+        }
+
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = 0
+        address.sin_addr = in_addr(s_addr: in_addr_t(INADDR_LOOPBACK).bigEndian)
+        let bindResult = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(descriptor, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard bindResult == 0 else {
+            let message = String(cString: strerror(errno))
+            close(descriptor)
+            throw GoogleCalendarError.authorization("Could not bind the local sign-in callback to 127.0.0.1: \(message).")
+        }
+        guard listen(descriptor, 4) == 0 else {
+            let message = String(cString: strerror(errno))
+            close(descriptor)
+            throw GoogleCalendarError.authorization("Could not listen for the local sign-in callback: \(message).")
+        }
+
+        var boundAddress = sockaddr_in()
+        var addressLength = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let nameResult = withUnsafeMutablePointer(to: &boundAddress) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                getsockname(descriptor, $0, &addressLength)
+            }
+        }
+        guard nameResult == 0 else {
+            let message = String(cString: strerror(errno))
+            close(descriptor)
+            throw GoogleCalendarError.authorization("Could not determine the local sign-in callback port: \(message).")
+        }
+        return (descriptor, UInt16(bigEndian: boundAddress.sin_port))
+    }
+
+    nonisolated private static func receiveAuthorizationCode(on listenerFD: Int32, port: UInt16, expectedState: String) throws -> String {
+        defer { close(listenerFD) }
+
+        var peerAddress = sockaddr_in()
+        var peerLength = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let clientFD = withUnsafeMutablePointer(to: &peerAddress) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                accept(listenerFD, $0, &peerLength)
+            }
+        }
+        guard clientFD >= 0 else {
+            throw GoogleCalendarError.authorization("Could not accept Google's local sign-in callback: \(String(cString: strerror(errno))).")
+        }
+        defer { close(clientFD) }
+
+        var noSigPipe: Int32 = 1
+        _ = setsockopt(clientFD, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe, socklen_t(MemoryLayout<Int32>.size))
+
+        guard peerAddress.sin_family == sa_family_t(AF_INET),
+              peerAddress.sin_addr.s_addr == in_addr_t(INADDR_LOOPBACK).bigEndian else {
+            Self.reply("Sign-in failed. The callback must come from this Mac.", on: clientFD)
+            throw GoogleCalendarError.authorization("The Google sign-in callback did not come from this Mac.")
+        }
+
+        var requestData = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while requestData.count < 16_384, requestData.range(of: Data("\r\n".utf8)) == nil {
+            let received = buffer.withUnsafeMutableBytes { rawBuffer in
+                recv(clientFD, rawBuffer.baseAddress, rawBuffer.count, 0)
+            }
+            guard received > 0 else {
+                Self.reply("Sign-in failed. Return to CallTock and try again.", on: clientFD)
+                throw GoogleCalendarError.authorization("Google sign-in returned an empty response.")
+            }
+            requestData.append(contentsOf: buffer.prefix(received))
+        }
+
+        guard let request = String(data: requestData, encoding: .utf8),
+              let firstLine = request.components(separatedBy: "\r\n").first else {
+            Self.reply("Sign-in failed. Return to CallTock and try again.", on: clientFD)
+            throw GoogleCalendarError.authorization("Google sign-in returned an invalid response.")
+        }
+        let requestParts = firstLine.split(separator: " ", omittingEmptySubsequences: true)
+        guard requestParts.count >= 2,
+              requestParts[0] == "GET",
+              requestParts[1].hasPrefix("/"),
+              let callbackURL = URL(string: "http://127.0.0.1:\(port)\(requestParts[1])"),
+              let components = URLComponents(url: callbackURL, resolvingAgainstBaseURL: false) else {
+            Self.reply("Sign-in failed. Return to CallTock and try again.", on: clientFD)
+            throw GoogleCalendarError.authorization("Google sign-in returned an invalid response.")
+        }
+
+        var values: [String: String] = [:]
+        for item in components.queryItems ?? [] { values[item.name] = item.value ?? "" }
+        guard values["state"] == expectedState else {
+            Self.reply("Sign-in failed. Return to CallTock and try again.", on: clientFD)
+            throw GoogleCalendarError.authorization("Google sign-in state did not match. Please try again.")
+        }
+        if let oauthError = values["error"] {
+            Self.reply("Sign-in was not completed. You can close this browser tab and return to CallTock.", on: clientFD)
+            throw GoogleCalendarError.authorization("Google sign-in was not completed (\(oauthError)).")
+        }
+        guard let code = values["code"], !code.isEmpty else {
+            Self.reply("Sign-in failed. Return to CallTock and try again.", on: clientFD)
+            throw GoogleCalendarError.authorization("Google did not return an authorization code.")
+        }
+        Self.reply("Sign-in complete. You can close this browser tab and return to CallTock.", on: clientFD)
+        return code
+    }
+
+    nonisolated private static func reply(_ message: String, on descriptor: Int32) {
         let body = "<!doctype html><meta charset=utf-8><title>CallTock</title><p>\(message)</p>"
         let bytes = Data(body.utf8)
         let header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(bytes.count)\r\nConnection: close\r\n\r\n"
-        connection.send(content: Data(header.utf8) + bytes, completion: .contentProcessed { _ in connection.cancel() })
+        let response = Data(header.utf8) + bytes
+        _ = response.withUnsafeBytes { rawBuffer in
+            send(descriptor, rawBuffer.baseAddress, rawBuffer.count, 0)
+        }
     }
 
     private func exchange(code: String, verifier: String, redirectURI: String, clientID: String) async throws -> OAuthTokens {

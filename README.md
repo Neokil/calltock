@@ -2,30 +2,43 @@
 
 <p align="center">Keeps an eye on the clock, so you don’t miss a meeting.</p>
 
-CallTock is a planned macOS menu bar app for Google Calendar. It will show the time remaining in the current meeting and the break before the next one, provide a compact calendar and agenda, and show prominent reminders with a quick way to join calls.
+CallTock is a native macOS menu bar companion for Google Calendar. It keeps the current meeting and the break before the next one in view, with a compact month calendar, event details, and prominent reminders.
 
 ## Features
 
-- Menu bar countdown to the next meeting, including time left in an active meeting and the gap before the next one.
-- Compact month calendar and agenda popover with selectable Google calendars.
-- Event details with time, location, description, and meeting link when available.
-- Configurable reminders, including a one-minute default and a reminder at meeting start.
-- Alerts on all connected displays that remain visible until dismissed or joined.
-- Direct Google sign-in with read-only calendar access.
+- Menu bar countdown to the next meeting; during a meeting, shows its remaining time and the gap before the next one.
+- Month calendar and daily agenda, with past meetings collapsed for today.
+- Choose which Google calendars appear in the agenda and trigger reminders.
+- Event details with time, location, description, and a supported meeting link when available.
+- Configurable global reminder time, including a one-minute default and a reminder at meeting start.
+- Full-screen reminders across connected displays, with join, snooze, and dismiss actions.
+- Read-only Google Calendar access; OAuth credentials are stored in macOS Keychain.
 
-## Project status
+## Requirements
 
-This repository currently contains the product specification and project standards. The macOS app has not been implemented yet, so there is no runnable build at this stage.
+- macOS 14 or later.
+- Swift 6.0 or later with the macOS SDK available through Xcode or the Command Line Tools.
+- A Google OAuth Desktop app client ID. See [Google Calendar setup](docs/technical/google-calendar-setup.md).
+
+## Build and run
+
+```sh
+make build
+make run
+```
+
+The app is currently an unsigned local development build. Enter your OAuth client ID in CallTock settings before connecting Google Calendar. OAuth publishing and verification may be required for accounts beyond the project's test users.
 
 ## Product and technical docs
 
 - [Product specification](docs/product.md)
+- [Google Calendar setup](docs/technical/google-calendar-setup.md)
 - [Project standard](docs/technical/project-standard.md)
 - [Original Neokil project standard](https://github.com/Neokil/branchverse/blob/main/docs/technical/project-standard.md)
 
-## Development
+## Privacy
 
-The planned implementation uses Swift, SwiftUI, and native macOS APIs. Build and run instructions, including any Xcode or Swift version requirements, will be added when the app project is scaffolded.
+Calendar event data is fetched directly from Google and held in memory while CallTock runs. Refresh tokens are stored in macOS Keychain. CallTock does not send calendar data to a backend or analytics service.
 
 ## License
 

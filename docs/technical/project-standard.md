@@ -12,24 +12,28 @@ Project-specific application of the [Neokil project standard](https://github.com
 - Include a root `LICENSE` file using the MIT License.
 - Keep product, user, developer, and architecture documentation under `docs/`. Keep the app's entry point, calendar integration, event/reminder logic, menu bar UI, and settings code in clearly separated modules as the project grows.
 
-Suggested structure (adapt to the chosen Xcode project layout):
+Suggested module boundaries (the current app uses a Swift Package executable under Sources/CallTock):
 
 ```text
-CallTock/
-  App/                         # App entry point and dependency composition
-  Features/
-    MenuBar/                   # Menu bar item and calendar popover
-    Agenda/                    # Calendar grid, event list, event details
-    Reminders/                 # Alert presentation and scheduling
-    Settings/                  # Account, reminder, and app settings
-  Calendar/                    # Google OAuth and Calendar API client
-  Domain/                      # Event, calendar, and reminder rules
-  Persistence/                 # Keychain and minimal local state/cache
-CallTockTests/                 # Unit and integration tests
-CallTockUITests/               # Critical user journeys where practical
+Package.swift
+Sources/CallTock/
+  CallTockMain.swift             # App entry point and menu bar lifecycle
+  AppState.swift                 # Calendar state, preferences, reminder scheduling
+  CalendarModels.swift           # Calendar and event domain models
+  GoogleCalendarClient.swift     # OAuth, Keychain, Google Calendar API
+  CalendarPopoverView.swift      # Menu bar calendar and agenda
+  SettingsAndDetails.swift       # Settings, event details, reminder view
+Packaging/Info.plist
+Scripts/package-app.sh
+Scripts/run.sh
+Makefile
+README.md
+LICENSE
 docs/
   product.md
   technical/project-standard.md
+  technical/google-calendar-setup.md
+Tests/                           # Add Swift unit/UI tests as implementation grows
 ```
 
 ## Architecture and integrations
@@ -66,7 +70,7 @@ docs/
 - Add UI tests for critical flows where stable and practical: first launch, disconnected/connected states, opening the calendar popover, and reminder actions.
 - CI should run formatting or lint checks used by the project, build the app, and run relevant tests on a supported macOS runner.
 - Pin tool and dependency versions where supported. Document one clean-clone build and verification command.
-- A `Makefile` is optional. Add one when it gives stable, useful shortcuts such as `build`, `run`, `test`, and `check`; have its targets delegate to `xcodebuild` or the selected Swift tooling. Keep the Xcode project/workspace as the source of truth, and avoid a Makefile that only renames one-off commands.
+- A `Makefile` is optional. Add one when it gives stable, useful shortcuts such as `build`, `run`, `test`, and `check`; have its targets delegate to Swift Package Manager and its `swift` commands. Keep Package.swift as the source of truth, and avoid a Makefile that only renames one-off commands.
 - Do not add web-only checks (Playwright, OpenAPI generation) unless a web frontend or service is introduced.
 
 ## Documentation

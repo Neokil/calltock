@@ -317,9 +317,9 @@ struct CalendarPopoverView: View {
     }
 
     private var weekdaySymbols: [String] {
-        let symbols = Calendar.current.veryShortStandaloneWeekdaySymbols
+        let symbols = Calendar.current.shortStandaloneWeekdaySymbols
         let start = Calendar.current.firstWeekday - 1
-        return Array(symbols[start...] + symbols[..<start])
+        return Array(symbols[start...] + symbols[..<start]).map { String($0.prefix(2)) }
     }
 
     private var monthDates: [Date?] {

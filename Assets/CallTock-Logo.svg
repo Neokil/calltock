@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="420" viewBox="0 0 1400 420" role="img" aria-labelledby="title desc">
+  <title id="title">CallTock</title>
+  <desc id="desc">A warm orange clock mark beside the CallTock wordmark and the tagline Watches the clock for you, so you don’t miss meetings.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#26324A"/>
+      <stop offset="1" stop-color="#151D2C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(24 24) scale(.91)">
+    <rect width="410" height="410" rx="100" fill="url(#tile)"/>
+    <circle cx="205" cy="205" r="132" fill="#F8F5EF"/>
+    <circle cx="205" cy="205" r="116" fill="none" stroke="#D9D5CE" stroke-width="4"/>
+    <g stroke="#243047" stroke-width="10" stroke-linecap="round">
+      <path d="M205 100v20"/><path d="M310 205h-20"/><path d="M205 310v-20"/><path d="M100 205h20"/>
+    </g>
+    <path d="M205 205v-78" fill="none" stroke="#F57A3D" stroke-width="13" stroke-linecap="round"/>
+    <path d="M205 205l63 38" fill="none" stroke="#243047" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="205" cy="205" r="12" fill="#F57A3D"/>
+    <path d="M308 89l12-17M334 110l18-9M345 140l19-2" fill="none" stroke="#F57A3D" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <text x="510" y="205" fill="#243047" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="112" font-weight="700" letter-spacing="-5">CallTock</text>
+  <text x="516" y="272" fill="#596273" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="31" font-weight="500">Watches the clock for you, so you don’t miss meetings.</text>
+</svg>

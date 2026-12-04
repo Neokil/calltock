@@ -1,7 +1,10 @@
-.PHONY: build package run check clean
+.PHONY: build icon package run check clean
 
 build:
 	swift build --product CallTock
+
+icon:
+	./Scripts/build-icon.sh
 
 package: build
 	./Scripts/package-app.sh

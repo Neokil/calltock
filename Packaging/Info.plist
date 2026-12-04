@@ -6,6 +6,8 @@
     <string>en</string>
     <key>CFBundleExecutable</key>
     <string>CallTock</string>
+    <key>CFBundleIconFile</key>
+    <string>CallTock.icns</string>
     <key>CFBundleIdentifier</key>
     <string>com.neokil.calltock</string>
     <key>CFBundleInfoDictionaryVersion</key>

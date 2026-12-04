@@ -23,7 +23,11 @@ Sources/CallTock/
   GoogleCalendarClient.swift     # OAuth, Keychain, Google Calendar API
   CalendarPopoverView.swift      # Menu bar calendar and agenda
   SettingsAndDetails.swift       # Settings, event details, reminder view
+Assets/
+  CallTock-Logo.svg              # Horizontal wordmark and tagline
+  CallTock-AppIcon.svg           # Square vector source for the macOS app icon
 Packaging/Info.plist
+Scripts/build-icon.sh            # Render the app icon source into ICNS
 Scripts/package-app.sh
 Scripts/run.sh
 Makefile

@@ -84,6 +84,9 @@ struct SettingsView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         } else {
+                            Text("Calendars start disabled. Turn on the ones you want CallTock to include.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                             ForEach(state.calendars) { calendar in
                                 Toggle(isOn: Binding(
                                     get: { state.isCalendarEnabled(calendar) },
@@ -136,20 +139,31 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Raw network log") {
-                    Text("Raw OAuth and Calendar requests and responses are saved locally at ~/Library/Logs/CallTock/network.log. The OAuth client secret is redacted. The log can still contain authorization codes, access and refresh tokens, and calendar data. It is readable only by your macOS user.")
+                Section("Debug logs") {
+                    Toggle("Enable debug logging", isOn: $state.isDebugLoggingEnabled)
+                    Text("Network exchanges are saved to ~/Library/Logs/CallTock/network.log. The OAuth client secret is redacted, but this log can contain authorization codes, access and refresh tokens, and calendar data.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     Button {
                         NSWorkspace.shared.open(NetworkExchangeLog.prepareFile())
                     } label: {
-                        Label("Open raw network log", systemImage: "doc.text.magnifyingglass")
+                        Label("Open network log", systemImage: "network")
                     }
-                    Button("Clear raw network log", role: .destructive) {
-                        NetworkExchangeLog.clear()
+                    Button("Clear network log", role: .destructive) { NetworkExchangeLog.clear() }
+                        .disabled(!NetworkExchangeLog.hasFile)
+
+                    Text("Standard output and error are saved to ~/Library/Logs/CallTock/app.log. This can capture diagnostic messages; macOS crash reports are managed separately by Console.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        NSWorkspace.shared.open(StandardStreamLog.prepareFile())
+                    } label: {
+                        Label("Open stdout/stderr log", systemImage: "terminal")
                     }
-                    .disabled(!NetworkExchangeLog.hasFile)
+                    Button("Clear stdout/stderr log", role: .destructive) { StandardStreamLog.clear() }
+                        .disabled(!StandardStreamLog.hasFile)
                 }
 
                 Section {
@@ -160,10 +174,11 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
+            .controlSize(.small)
             .padding(.top, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 410, height: 610)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -171,7 +186,7 @@ struct EventDetailView: View {
     let event: CalendarEvent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(event.title)
@@ -243,12 +258,12 @@ struct MeetingReminderView: View {
     private var secondsRemaining: TimeInterval { event.start.timeIntervalSinceNow }
 
     var body: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 16) {
             Spacer()
             Image(systemName: "clock.badge.exclamationmark")
                 .font(.system(size: 38, weight: .light))
                 .foregroundStyle(CallTockStyle.accent)
-            VStack(spacing: 9) {
+            VStack(spacing: 7) {
                 Text("Your meeting is coming up")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.7))
@@ -277,7 +292,7 @@ struct MeetingReminderView: View {
                 }
             }
             Spacer()
-            HStack(spacing: 12) {
+            HStack(spacing: 9) {
                 if event.joinURL != nil {
                     Button {
                         state.joinAlert()

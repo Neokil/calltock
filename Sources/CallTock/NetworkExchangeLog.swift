@@ -87,6 +87,7 @@ enum NetworkExchangeLog {
     }
 
     private static func append(_ message: String) {
+        guard UserDefaults.standard.object(forKey: "debugLoggingEnabled") as? Bool ?? true else { return }
         queue.sync {
             do {
                 try ensureFile()

@@ -9,6 +9,8 @@ enum CallTockStyle {
 
 struct CalendarPopoverView: View {
     @ObservedObject var state: AppState
+    let maxHeight: CGFloat
+    var onPreferredHeightChange: (CGFloat) -> Void = { _ in }
     @State private var displayedMonth = Date.now.dayStart
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
@@ -18,14 +20,14 @@ struct CalendarPopoverView: View {
             VStack(spacing: 0) {
                 header
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 9) {
                         monthPicker
                         monthGrid
                         agenda
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 16)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 9)
+                    .padding(.bottom, 8)
                 }
                 footer
             }
@@ -35,11 +37,22 @@ struct CalendarPopoverView: View {
                     .frame(minWidth: 380, minHeight: 420)
             }
         }
-        .frame(width: 410, height: 610)
+        .frame(width: 380, height: preferredHeight)
+        .onChange(of: preferredHeight) { _, height in onPreferredHeightChange(height) }
+    }
+
+    var preferredHeight: CGFloat {
+        let rows = CGFloat(monthDates.count / 7)
+        let calendarHeight = 14 + 16 + rows * 29 + max(0, rows - 1) * 3 + 16
+        let eventCount = state.visibleSelectedDayEvents.count
+        let agendaContent = eventCount == 0 ? 48 : CGFloat(eventCount) * 41 + CGFloat(max(0, eventCount - 1)) * 4
+        let agendaHeight = 20 + 8 + agendaContent + (state.isConnected ? 0 : 88) + (state.errorMessage == nil ? 0 : 34)
+        let naturalHeight = 46 + 17 + 27 + 8 + calendarHeight + 8 + agendaHeight + 45 + 10
+        return min(maxHeight, naturalHeight)
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 9) {
             Image(systemName: "clock.fill")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(CallTockStyle.accent)
@@ -74,8 +87,8 @@ struct CalendarPopoverView: View {
                 .tint(CallTockStyle.accent)
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
         .background(Color.primary.opacity(0.025))
         .overlay(alignment: .bottom) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
     }
@@ -110,27 +123,27 @@ struct CalendarPopoverView: View {
     }
 
     private var monthGrid: some View {
-        VStack(spacing: 6) {
-            LazyVGrid(columns: columns, spacing: 4) {
+        VStack(spacing: 4) {
+            LazyVGrid(columns: columns, spacing: 3) {
                 ForEach(weekdaySymbols, id: \.self) { symbol in
                     Text(symbol)
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(CallTockStyle.muted)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 20)
+                        .frame(height: 16)
                 }
             }
-            LazyVGrid(columns: columns, spacing: 4) {
+            LazyVGrid(columns: columns, spacing: 3) {
                 ForEach(Array(monthDates.enumerated()), id: \.offset) { item in
                     if let day = item.element {
                         dayButton(day)
                     } else {
-                        Color.clear.frame(height: 34)
+                        Color.clear.frame(height: 29)
                     }
                 }
             }
         }
-        .padding(12)
+        .padding(8)
         .background(CallTockStyle.card, in: RoundedRectangle(cornerRadius: 12))
     }
 
@@ -148,7 +161,7 @@ struct CalendarPopoverView: View {
                     .frame(width: 4, height: 4)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 34)
+            .frame(height: 29)
             .background {
                 if isSelected { RoundedRectangle(cornerRadius: 9).fill(CallTockStyle.accent) }
                 else if isToday { RoundedRectangle(cornerRadius: 9).stroke(CallTockStyle.accent.opacity(0.75), lineWidth: 1) }
@@ -161,7 +174,7 @@ struct CalendarPopoverView: View {
     }
 
     private var agenda: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline) {
                 Text(state.selectedDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                     .font(.system(size: 14, weight: .semibold))
@@ -182,7 +195,7 @@ struct CalendarPopoverView: View {
             if state.visibleSelectedDayEvents.isEmpty {
                 emptyAgenda
             } else {
-                LazyVStack(spacing: 7) {
+                LazyVStack(spacing: 4) {
                     ForEach(state.visibleSelectedDayEvents) { event in
                         Button { state.selectedEvent = event } label: {
                             CalendarEventRow(event: event, isSelected: state.selectedEvent?.id == event.id)
@@ -205,15 +218,27 @@ struct CalendarPopoverView: View {
 
     private var emptyAgenda: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(state.isConnected ? "Nothing on the calendar" : "Your meetings will show up here")
+            Text(emptyAgendaTitle)
                 .font(.system(size: 13, weight: .medium))
-            Text(state.isConnected ? "Enjoy the open time." : "Connect Google Calendar to get started.")
+            Text(emptyAgendaMessage)
                 .font(.system(size: 11))
                 .foregroundStyle(CallTockStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(10)
         .background(CallTockStyle.card, in: RoundedRectangle(cornerRadius: 11))
+    }
+
+    private var emptyAgendaTitle: String {
+        guard state.isConnected else { return "Your meetings will show up here" }
+        return state.selectedCalendars.isEmpty ? "No calendars selected" : "Nothing on the calendar"
+    }
+
+    private var emptyAgendaMessage: String {
+        guard state.isConnected else { return "Connect Google Calendar to get started." }
+        return state.selectedCalendars.isEmpty
+            ? "Enable calendars in Settings to show invited meetings."
+            : "Enjoy the open time."
     }
 
     private var connectCard: some View {
@@ -236,7 +261,7 @@ struct CalendarPopoverView: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 5) {
             HStack(spacing: 7) {
                 Circle()
                     .fill(state.errorMessage == nil ? (state.isConnected ? Color.green : Color.gray) : Color.orange)
@@ -279,8 +304,8 @@ struct CalendarPopoverView: View {
                 .help("Quit CallTock")
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
         .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
     }
 
@@ -321,11 +346,11 @@ private struct CalendarEventRow: View {
     let isSelected: Bool
 
     var body: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(event.hasEnded ? Color.gray.opacity(0.4) : CallTockStyle.accent)
                 .frame(width: 3)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(event.title)
                         .font(.system(size: 12, weight: .semibold))
@@ -359,8 +384,8 @@ private struct CalendarEventRow: View {
                     .foregroundStyle(CallTockStyle.muted)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
-        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 41, alignment: .leading)
+        .padding(.horizontal, 8)
         .background(isSelected ? CallTockStyle.accent.opacity(0.10) : CallTockStyle.card, in: RoundedRectangle(cornerRadius: 10))
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .opacity(event.hasEnded ? 0.58 : 1)

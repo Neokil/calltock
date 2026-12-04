@@ -40,7 +40,7 @@ The app is currently an unsigned local development build. Enter your OAuth clien
 
 Calendar event data is fetched directly from Google and held in memory while CallTock runs. The OAuth client ID and secret, plus refresh tokens, are stored in macOS Keychain. CallTock does not send calendar data to a backend or analytics service.
 
-For debugging, CallTock writes raw OAuth and Google Calendar requests and responses to `~/Library/Logs/CallTock/network.log`; the OAuth client secret is redacted. This file can contain authorization codes, access and refresh tokens, and calendar data. It is restricted to your macOS user and can be opened or cleared from Settings. Do not share it without reviewing and redacting sensitive data.
+Debug logging can be enabled or disabled in Settings. When enabled, CallTock writes OAuth and Google Calendar exchanges to `~/Library/Logs/CallTock/network.log` (with the OAuth client secret redacted) and process stdout/stderr to `~/Library/Logs/CallTock/app.log`. The network log can contain authorization codes, access and refresh tokens, and calendar data. Both files are restricted to your macOS user and can be opened or cleared from Settings. Review and redact them before sharing.
 
 ## License
 

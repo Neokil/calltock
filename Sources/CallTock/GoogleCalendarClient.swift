@@ -200,7 +200,7 @@ final class GoogleCalendarClient {
                     URLQueryItem(name: "orderBy", value: "startTime"),
                     URLQueryItem(name: "showDeleted", value: "false"),
                     URLQueryItem(name: "maxResults", value: "2500"),
-                    URLQueryItem(name: "fields", value: "items(id,summary,description,location,start,end,status,attendees(self,responseStatus),htmlLink,conferenceData(entryPoints(uri,entryPointType))),nextPageToken")
+                URLQueryItem(name: "fields", value: "items(id,summary,description,location,start,end,status,attendees(self,responseStatus),htmlLink,conferenceData(entryPoints(uri,entryPointType))),nextPageToken")
                 ]
                 if let nextPage { components.queryItems?.append(URLQueryItem(name: "pageToken", value: nextPage)) }
                 let response: EventListResponse = try await get(components.url!, token: token)
@@ -512,7 +512,8 @@ private struct GoogleEvent: Decodable {
             + Self.urls(in: location ?? "")
         let eventTitle = summary?.trimmingCharacters(in: .whitespacesAndNewlines)
         let eventLocation = location?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let selfResponse = attendees?.first(where: { $0.isSelf == true })?.responseStatus
+        guard let selfAttendee = attendees?.first(where: { $0.isSelf == true }) else { return nil }
+        let selfResponse = selfAttendee.responseStatus
         let eventStatus = selfResponse == "declined" ? "declined" : (selfResponse == "tentative" ? "tentative" : (status ?? "confirmed"))
         return CalendarEvent(
             id: id,

@@ -58,6 +58,7 @@ Clicking the menu bar item opens a compact popover, inspired by Itsycal's menu b
 - Selecting an event shows its details, including description, start/end time, and location when available. Show a Join button in the details; disable it and explain why when no meeting link is available.
 - Include a refresh status and a way to open Google Calendar for the selected event/day.
 - Keep the popover compact and usable with keyboard navigation. It should close when focus moves outside it, while allowing normal menu bar interaction.
+- Keep the popover below the menu bar, size it to its content, and cap it at half the usable height of the screen.
 
 The popover is for quick inspection, not a full calendar editor.
 
@@ -91,7 +92,7 @@ Avoid a large theme/customization system until the core workflow is validated.
 ## Event and calendar behavior
 
 - Use the user's local time zone for display and countdowns; respect event time zones and daylight-saving transitions.
-- Include events from the selected Google calendars. Default to all calendars the account can read, and provide a way to choose which calendars are included in the agenda, countdown, and reminders.
+- Include only events where the signed-in user is listed as an attendee from selected Google calendars. Default all calendars to disabled after sign-in, and provide a way to choose which calendars are included in the agenda, countdown, and reminders.
 - Treat all-day events as agenda entries, not timed meetings. Do not trigger a timed full-screen reminder for an all-day event by default.
 - Exclude declined events by default; indicate tentative events distinctly if Google supplies that status.
 - Handle recurring events as their individual instances.
@@ -102,6 +103,7 @@ Avoid a large theme/customization system until the core workflow is validated.
 
 - Calendar content is personal data. Keep cached event data on the Mac and use it only to power the features described here.
 - Store the OAuth client ID, client secret, and user tokens in macOS Keychain. Never write these credentials to source control; raw local network logs redact the OAuth client secret.
+- Provide a setting to enable or disable local network and stdout/stderr debug logs. Keep both log files owner-only and clearable from Settings.
 - Use read-only Google Calendar authorization. Explain the scope before sign-in and provide a clear disconnect/revoke path.
 - Avoid collecting analytics or sending event data to any service.
 - Minimize cached data and clear it on disconnect.

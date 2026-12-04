@@ -8,6 +8,8 @@ enum CallTockMain {
     private static var retainedDelegate: CallTockAppDelegate?
 
     static func main() {
+        let debugLoggingEnabled = UserDefaults.standard.object(forKey: "debugLoggingEnabled") as? Bool ?? true
+        StandardStreamLog.setEnabled(debugLoggingEnabled)
         let application = NSApplication.shared
         let delegate = CallTockAppDelegate()
         retainedDelegate = delegate
@@ -37,8 +39,6 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
 
         popover.behavior = .transient
         popover.animates = true
-        popover.contentSize = NSSize(width: 410, height: 610)
-        popover.contentViewController = NSHostingController(rootView: CalendarPopoverView(state: state))
         alertPresenter = ReminderAlertPresenter()
 
         state.$clockTick.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateStatusItem() }.store(in: &subscriptions)
@@ -53,7 +53,16 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
     @objc private func togglePopover(_ sender: Any?) {
         guard let button = statusItem.button else { return }
         if popover.isShown { popover.performClose(sender) }
-        else { popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY) }
+        else {
+            let screen = button.window?.screen ?? NSScreen.main
+            let maximumHeight = max(1, (screen?.visibleFrame.height ?? 900) / 2)
+            let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { [weak self] height in
+                self?.popover.contentSize = NSSize(width: 380, height: height)
+            }
+            popover.contentViewController = NSHostingController(rootView: content)
+            popover.contentSize = NSSize(width: 380, height: content.preferredHeight)
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        }
     }
 
     private func updateStatusItem() {

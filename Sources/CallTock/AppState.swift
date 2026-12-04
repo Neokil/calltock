@@ -35,6 +35,12 @@ final class AppState: ObservableObject {
     @Published var googleOAuthClientSecret = OAuthClientCredentialsVault().loadClientSecret() ?? "" {
         didSet { saveOAuthCredential(googleOAuthClientSecret, isSecret: true) }
     }
+    @Published var isDebugLoggingEnabled = UserDefaults.standard.object(forKey: "debugLoggingEnabled") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(isDebugLoggingEnabled, forKey: "debugLoggingEnabled")
+            StandardStreamLog.setEnabled(isDebugLoggingEnabled)
+        }
+    }
     @Published private(set) var oauthCredentialStorageError: String?
     @Published var pendingAlert: CalendarEvent?
 
@@ -76,6 +82,7 @@ final class AppState: ObservableObject {
     }
 
     init() {
+        StandardStreamLog.setEnabled(isDebugLoggingEnabled)
         isConnected = client.isConnected
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
@@ -147,7 +154,7 @@ final class AppState: ObservableObject {
     }
 
     var selectedCalendars: Set<String> {
-        hasCalendarSelection ? selectedCalendarIDs : Set(calendars.map(\.id))
+        hasCalendarSelection ? selectedCalendarIDs : []
     }
 
     func selectDate(_ date: Date) {
@@ -162,7 +169,7 @@ final class AppState: ObservableObject {
 
     func toggleCalendar(_ calendar: CalendarSource) {
         if !hasCalendarSelection {
-            selectedCalendarIDs = Set(calendars.map(\.id))
+            selectedCalendarIDs = []
             hasCalendarSelection = true
         }
         if selectedCalendarIDs.contains(calendar.id) {
@@ -223,7 +230,9 @@ final class AppState: ObservableObject {
         do {
             calendars = try await client.calendars()
             if !hasCalendarSelection {
-                selectedCalendarIDs = Set(calendars.map(\.id))
+                selectedCalendarIDs = []
+                hasCalendarSelection = true
+                UserDefaults.standard.set([String](), forKey: "selectedCalendarIDs")
             } else {
                 selectedCalendarIDs.formIntersection(calendars.map(\.id))
             }

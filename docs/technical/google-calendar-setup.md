@@ -15,11 +15,12 @@ CallTock does not request permission to edit calendars or events. Its OAuth clie
 2. Enable the Google Calendar API.
 3. Configure the OAuth audience as **External** if the app should support personal Google accounts and Google Workspace accounts.
 4. Add the two read-only scopes listed above to the OAuth data access configuration.
-5. Create an OAuth client with application type **Desktop app**.
-6. Copy the client ID into CallTock Settings → Google Calendar → OAuth client ID.
-7. Sign in with Google. The app will receive the authorization response on a temporary local callback and keep the refresh token in Keychain.
+5. While the app is in **Testing**, open **Google Auth Platform → Audience → Test users → Add users** and add the exact Google account you will use in the browser. Sign-in is blocked for accounts that are not on this list.
+6. Create an OAuth client with application type **Desktop app**.
+7. Copy the client ID into CallTock Settings → Google Calendar → OAuth client ID.
+8. Sign in with the same Google account you added as a test user. Google may show an unverified-app warning; for a listed tester, continue if you want to authorize CallTock.
 
-Google Workspace administrators can block or limit third-party OAuth clients. External apps in Testing are limited to listed test users, and authorizations from those test users expire after seven days. To support general use, the OAuth consent screen must be published and may require Google's app verification for the requested Calendar scopes. Publishing and verification are Google Cloud project tasks; CallTock cannot complete them for you.
+Google Workspace administrators can still block or limit third-party OAuth clients, even when an account is on the test-user list. External apps in Testing are limited to 100 listed test users, and their refresh tokens expire after seven days. To support general use, the OAuth consent screen must be published and may require Google's app verification for the requested Calendar scopes. Publishing and verification are Google Cloud project tasks; CallTock cannot complete them for you.
 
 ## Local development
 
@@ -30,3 +31,4 @@ Use a separate Google Cloud project for development if you later create a produc
 - [Google OAuth 2.0 for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)
 - [Google Calendar API authorization scopes](https://developers.google.com/workspace/calendar/api/auth)
 - [Google OAuth testing and audience settings](https://support.google.com/cloud/answer/15549945)
+- [Google OAuth app testing and access rules](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview)

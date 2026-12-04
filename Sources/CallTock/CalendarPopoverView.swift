@@ -43,11 +43,12 @@ struct CalendarPopoverView: View {
 
     var preferredHeight: CGFloat {
         let rows = CGFloat(monthDates.count / 7)
-        let calendarHeight = 14 + 16 + rows * 29 + max(0, rows - 1) * 3 + 16
+        let calendarHeight = 12 + 14 + rows * 25 + max(0, rows - 1) * 2 + 12
         let eventCount = state.visibleSelectedDayEvents.count
         let agendaContent = eventCount == 0 ? 48 : CGFloat(eventCount) * 41 + CGFloat(max(0, eventCount - 1)) * 4
         let agendaHeight = 20 + 8 + agendaContent + (state.isConnected ? 0 : 88) + (state.errorMessage == nil ? 0 : 34)
-        let naturalHeight = 46 + 17 + 27 + 8 + calendarHeight + 8 + agendaHeight + 45 + 10
+        // Keep a little spare room for the hosting view's measured header, footer, and row spacing.
+        let naturalHeight = 46 + 17 + 27 + 8 + calendarHeight + 8 + agendaHeight + 45 + 42
         return min(maxHeight, naturalHeight)
     }
 
@@ -98,12 +99,12 @@ struct CalendarPopoverView: View {
             Button {
                 changeMonth(-1)
             } label: {
-                Image(systemName: "chevron.left").frame(width: 28, height: 28)
+                Image(systemName: "chevron.left").frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Previous month")
             Text(displayedMonth.formatted(.dateTime.month(.wide).year()))
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .frame(maxWidth: .infinity)
             Button("Today") {
                 displayedMonth = Date.now.dayStart
@@ -115,7 +116,7 @@ struct CalendarPopoverView: View {
             Button {
                 changeMonth(1)
             } label: {
-                Image(systemName: "chevron.right").frame(width: 28, height: 28)
+                Image(systemName: "chevron.right").frame(width: 24, height: 24)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Next month")
@@ -130,7 +131,7 @@ struct CalendarPopoverView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(CallTockStyle.muted)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 16)
+                        .frame(height: 14)
                 }
             }
             LazyVGrid(columns: columns, spacing: 3) {
@@ -138,12 +139,12 @@ struct CalendarPopoverView: View {
                     if let day = item.element {
                         dayButton(day)
                     } else {
-                        Color.clear.frame(height: 29)
+                        Color.clear.frame(height: 25)
                     }
                 }
             }
         }
-        .padding(8)
+        .padding(6)
         .background(CallTockStyle.card, in: RoundedRectangle(cornerRadius: 12))
     }
 
@@ -154,14 +155,14 @@ struct CalendarPopoverView: View {
         Button { state.selectDate(date) } label: {
             VStack(spacing: 2) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 12, weight: isSelected || isToday ? .bold : .regular))
+                    .font(.system(size: 11, weight: isSelected || isToday ? .bold : .regular))
                     .foregroundStyle(isSelected ? Color.white : Color.primary)
                 Circle()
                     .fill(hasEvents ? (isSelected ? Color.white.opacity(0.9) : CallTockStyle.accent) : .clear)
                     .frame(width: 4, height: 4)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 29)
+            .frame(height: 25)
             .background {
                 if isSelected { RoundedRectangle(cornerRadius: 9).fill(CallTockStyle.accent) }
                 else if isToday { RoundedRectangle(cornerRadius: 9).stroke(CallTockStyle.accent.opacity(0.75), lineWidth: 1) }

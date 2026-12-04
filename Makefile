@@ -3,10 +3,10 @@
 build:
 	swift build --product CallTock
 
-package:
+package: build
 	./Scripts/package-app.sh
 
-run:
+run: package
 	./Scripts/run.sh
 
 check: build

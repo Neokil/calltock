@@ -5,6 +5,7 @@ import ServiceManagement
 
 @MainActor
 final class AppState: ObservableObject {
+    private let oauthCredentials = OAuthClientCredentialsVault()
     @Published private(set) var calendars: [CalendarSource] = []
     @Published private(set) var events: [CalendarEvent] = []
     @Published private(set) var isConnected = false
@@ -28,9 +29,13 @@ final class AppState: ObservableObject {
         didSet { UserDefaults.standard.set(playSound, forKey: "playReminderSound") }
     }
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @Published var googleOAuthClientID = UserDefaults.standard.string(forKey: "googleOAuthClientID") ?? ProcessInfo.processInfo.environment["OAUTH_CLIENT_ID"] ?? "" {
-        didSet { UserDefaults.standard.set(googleOAuthClientID, forKey: "googleOAuthClientID") }
+    @Published var googleOAuthClientID = AppState.loadOAuthClientID() {
+        didSet { saveOAuthCredential(googleOAuthClientID, isSecret: false) }
     }
+    @Published var googleOAuthClientSecret = OAuthClientCredentialsVault().loadClientSecret() ?? "" {
+        didSet { saveOAuthCredential(googleOAuthClientSecret, isSecret: true) }
+    }
+    @Published private(set) var oauthCredentialStorageError: String?
     @Published var pendingAlert: CalendarEvent?
 
     private let client = GoogleCalendarClient()
@@ -42,6 +47,33 @@ final class AppState: ObservableObject {
     private var timer: Timer?
     private var reminderTimer: Timer?
     private var lastRefreshAttempt: Date = .distantPast
+
+    private static func loadOAuthClientID() -> String {
+        let vault = OAuthClientCredentialsVault()
+        if let saved = vault.loadClientID() { return saved }
+
+        let legacy = UserDefaults.standard.string(forKey: "googleOAuthClientID")
+            ?? ProcessInfo.processInfo.environment["OAUTH_CLIENT_ID"]
+            ?? ""
+        if !legacy.isEmpty, (try? vault.saveClientID(legacy)) != nil {
+            UserDefaults.standard.removeObject(forKey: "googleOAuthClientID")
+        }
+        return legacy
+    }
+
+    private func saveOAuthCredential(_ value: String, isSecret: Bool) {
+        do {
+            if isSecret {
+                try oauthCredentials.saveClientSecret(value)
+            } else {
+                try oauthCredentials.saveClientID(value)
+            }
+            oauthCredentialStorageError = nil
+        } catch {
+            oauthCredentialStorageError = error.localizedDescription
+            errorMessage = error.localizedDescription
+        }
+    }
 
     init() {
         isConnected = client.isConnected
@@ -143,9 +175,20 @@ final class AppState: ObservableObject {
     }
 
     func connect() async {
+        guard oauthCredentialStorageError == nil else {
+            errorMessage = oauthCredentialStorageError
+            return
+        }
+        guard !googleOAuthClientSecret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            errorMessage = "Enter the OAuth client secret from Google Cloud before signing in."
+            return
+        }
         errorMessage = nil
         do {
-            try await client.connect(clientID: googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines))
+            try await client.connect(
+                clientID: googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines),
+                clientSecret: googleOAuthClientSecret.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
             isConnected = true
             await refresh()
         } catch {

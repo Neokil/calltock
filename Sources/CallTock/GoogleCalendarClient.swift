@@ -10,6 +10,59 @@ private struct OAuthTokens: Codable {
     var expiresAt: Date
 }
 
+final class OAuthClientCredentialsVault {
+    private let service = "com.neokil.calltock.oauth-client"
+
+    func loadClientID() -> String? { load(account: "client-id") }
+    func loadClientSecret() -> String? { load(account: "client-secret") }
+
+    func saveClientID(_ value: String) throws { try save(value, account: "client-id") }
+    func saveClientSecret(_ value: String) throws { try save(value, account: "client-secret") }
+
+    private func load(account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    private func save(_ value: String, account: String) throws {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        guard !value.isEmpty else {
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw GoogleCalendarError.authorization("Could not clear the Google OAuth credential from Keychain (error \(status)).")
+            }
+            return
+        }
+
+        let dataAttribute: [String: Any] = [kSecValueData as String: Data(value.utf8)]
+        let status = SecItemUpdate(query as CFDictionary, dataAttribute as CFDictionary)
+        if status == errSecItemNotFound {
+            var insertion = query
+            dataAttribute.forEach { insertion[$0.key] = $0.value }
+            insertion[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let addStatus = SecItemAdd(insertion as CFDictionary, nil)
+            guard addStatus == errSecSuccess else {
+                throw GoogleCalendarError.authorization("Could not securely save the Google OAuth credential (Keychain error \(addStatus)).")
+            }
+        } else if status != errSecSuccess {
+            throw GoogleCalendarError.authorization("Could not update the Google OAuth credential (Keychain error \(status)).")
+        }
+    }
+}
+
 private final class TokenVault {
     private let service = "com.neokil.calltock.google-oauth"
     private let account = "refresh-token"
@@ -64,6 +117,7 @@ final class GoogleCalendarClient {
     static let calendarListScope = "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
 
     private let vault = TokenVault()
+    private let clientCredentials = OAuthClientCredentialsVault()
     private var tokens: OAuthTokens? { didSet { if let tokens { try? vault.save(tokens) } } }
     private let session: URLSession
 
@@ -82,7 +136,7 @@ final class GoogleCalendarClient {
         vault.clear()
     }
 
-    func connect(clientID: String) async throws {
+    func connect(clientID: String, clientSecret: String) async throws {
         guard !clientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw GoogleCalendarError.missingClientID
         }
@@ -103,7 +157,8 @@ final class GoogleCalendarClient {
             code: code,
             verifier: verifier,
             redirectURI: redirectURI,
-            clientID: clientID
+            clientID: clientID,
+            clientSecret: clientSecret
         )
     }
 
@@ -316,25 +371,31 @@ final class GoogleCalendarClient {
         }
     }
 
-    private func exchange(code: String, verifier: String, redirectURI: String, clientID: String) async throws -> OAuthTokens {
-        try await tokenRequest([
+    private func exchange(code: String, verifier: String, redirectURI: String, clientID: String, clientSecret: String) async throws -> OAuthTokens {
+        var parameters = [
             "client_id": clientID,
             "code": code,
             "code_verifier": verifier,
             "redirect_uri": redirectURI,
             "grant_type": "authorization_code"
-        ], previousRefreshToken: nil)
+        ]
+        if !clientSecret.isEmpty { parameters["client_secret"] = clientSecret }
+        return try await tokenRequest(parameters, previousRefreshToken: nil)
     }
 
     private func validAccessToken() async throws -> String {
         guard let tokens else { throw GoogleCalendarError.missingCredentials }
         if tokens.expiresAt > Date.now.addingTimeInterval(60) { return tokens.accessToken }
-        let clientID = UserDefaults.standard.string(forKey: "googleOAuthClientID") ?? ""
-        let refreshed = try await tokenRequest([
+        let clientID = clientCredentials.loadClientID() ?? ""
+        var parameters = [
             "client_id": clientID,
             "refresh_token": tokens.refreshToken,
             "grant_type": "refresh_token"
-        ], previousRefreshToken: tokens.refreshToken)
+        ]
+        if let clientSecret = clientCredentials.loadClientSecret(), !clientSecret.isEmpty {
+            parameters["client_secret"] = clientSecret
+        }
+        let refreshed = try await tokenRequest(parameters, previousRefreshToken: tokens.refreshToken)
         self.tokens = refreshed
         return refreshed.accessToken
     }

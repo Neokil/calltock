@@ -36,7 +36,7 @@ enum NetworkExchangeLog {
             .sorted { $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending }
             .map { "\($0.key): \($0.value)" }
             .joined(separator: "\n")
-        let body = request.httpBody.map(formatData) ?? (request.httpBodyStream == nil ? "<empty>" : "<stream body not captured>")
+        let body = request.httpBody.map(formatRequestBody) ?? (request.httpBodyStream == nil ? "<empty>" : "<stream body not captured>")
         append("""
         REQUEST [\(id)]
         \(request.httpMethod ?? "GET") \(request.url?.absoluteString ?? "<missing URL>")
@@ -121,6 +121,15 @@ enum NetworkExchangeLog {
 
     private static func formatData(_ data: Data) -> String {
         String(data: data, encoding: .utf8) ?? "base64:\(data.base64EncodedString())"
+    }
+
+    private static func formatRequestBody(_ data: Data) -> String {
+        let body = formatData(data)
+        return body.replacingOccurrences(
+            of: "(?i)(client_secret=)[^&\\r\\n]*",
+            with: "$1[REDACTED]",
+            options: .regularExpression
+        )
     }
 
     private static func timestamp() -> String {

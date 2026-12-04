@@ -37,7 +37,7 @@ enum GoogleCalendarError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingClientID:
-            "Add a Google OAuth client ID in CallTock settings before connecting."
+            "Add your Google OAuth client ID and client secret in CallTock settings before connecting."
         case .missingCredentials:
             "Connect a Google account to load calendars."
         case .invalidResponse:

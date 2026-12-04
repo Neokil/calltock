@@ -101,7 +101,7 @@ Avoid a large theme/customization system until the core workflow is validated.
 ## Privacy and security
 
 - Calendar content is personal data. Keep cached event data on the Mac and use it only to power the features described here.
-- Store OAuth credentials in macOS Keychain; never write tokens to logs or source control.
+- Store the OAuth client ID, client secret, and user tokens in macOS Keychain. Never write these credentials to source control; raw local network logs redact the OAuth client secret.
 - Use read-only Google Calendar authorization. Explain the scope before sign-in and provide a clear disconnect/revoke path.
 - Avoid collecting analytics or sending event data to any service.
 - Minimize cached data and clear it on disconnect.

@@ -32,12 +32,24 @@ struct SettingsView: View {
                         TextField("123456789.apps.googleusercontent.com", text: $state.googleOAuthClientID)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11, design: .monospaced))
-                            .disabled(state.isConnected)
                     }
-                    Text("Create a Desktop app OAuth client in Google Cloud and enable the Google Calendar API. The client ID is public and is not a password.")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("OAuth client secret")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        SecureField("Enter the Desktop app client secret", text: $state.googleOAuthClientSecret)
+                            .textFieldStyle(.roundedBorder)
+                            .font(.system(size: 11, design: .monospaced))
+                    }
+                    Text("Enter the client ID and secret from your Desktop app OAuth client in Google Cloud. CallTock saves both in your macOS Keychain and sends the secret only to Google’s token endpoint.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if state.isConnected {
+                        Text("After changing either value, reconnect to Google to apply the updated client credentials.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     HStack {
                         if state.isConnected {
                             Button("Reconnect") { Task { await state.connect() } }
@@ -50,7 +62,10 @@ struct SettingsView: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(CallTockStyle.accent)
-                            .disabled(state.googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(
+                                state.googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                || state.googleOAuthClientSecret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            )
                         }
                     }
                     if state.isConnected {
@@ -122,7 +137,7 @@ struct SettingsView: View {
                 }
 
                 Section("Raw network log") {
-                    Text("Raw OAuth and Calendar requests and responses are saved locally at ~/Library/Logs/CallTock/network.log. This includes authorization codes, access and refresh tokens, and calendar data. The log is readable only by your macOS user.")
+                    Text("Raw OAuth and Calendar requests and responses are saved locally at ~/Library/Logs/CallTock/network.log. The OAuth client secret is redacted. The log can still contain authorization codes, access and refresh tokens, and calendar data. It is readable only by your macOS user.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

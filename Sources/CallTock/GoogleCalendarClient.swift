@@ -154,7 +154,8 @@ final class GoogleCalendarClient {
 
     private func authorizationCode(clientID: String, verifier: String, challenge: String, state: String) async throws -> (NWListener, String, String) {
         let parameters = NWParameters.tcp
-        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
+        parameters.requiredInterfaceType = .loopback
+        parameters.acceptLocalOnly = true
         let listener = try NWListener(using: parameters)
         let queue = DispatchQueue(label: "com.neokil.calltock.oauth-loopback")
         let port: UInt16 = try await withCheckedThrowingContinuation { continuation in

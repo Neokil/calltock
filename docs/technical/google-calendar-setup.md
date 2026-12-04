@@ -1,6 +1,8 @@
 # Google Calendar setup
 
-CallTock uses Google's desktop OAuth flow with PKCE and a loopback callback on `127.0.0.1`. Sign-in opens the system browser. The app asks for these read-only scopes:
+CallTock uses Google's desktop OAuth flow with PKCE and a loopback callback on `127.0.0.1`. Sign-in opens the system browser. Create a **Desktop app** OAuth client and enter its client ID in CallTock. The app does not need the client secret: desktop apps are public clients, and PKCE protects the authorization code exchange. Never put a client secret in the app.
+
+The app asks for these read-only scopes:
 
 - `calendar.events.readonly` to read event details.
 - `calendar.calendarlist.readonly` to list calendars so you can choose which ones CallTock shows.

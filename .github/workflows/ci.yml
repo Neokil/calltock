@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build macOS app
+    runs-on: macos-14
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build and validate
+        run: make check
+
+      - name: Package app
+        run: make package
+
+      - name: Upload app bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallTock-macOS
+          path: .build/CallTock.app
+          if-no-files-found: error
+          retention-days: 7

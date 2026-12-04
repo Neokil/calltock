@@ -177,6 +177,7 @@ final class GoogleCalendarClient {
             throw GoogleCalendarError.authorization("Could not create the Google sign-in URL.")
         }
 
+        NetworkExchangeLog.recordAuthorizationRequest(authURL)
         let code: String = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 do {
@@ -270,6 +271,7 @@ final class GoogleCalendarClient {
             requestData.append(contentsOf: buffer.prefix(received))
         }
 
+        NetworkExchangeLog.recordLocalCallbackRequest(requestData)
         guard let request = String(data: requestData, encoding: .utf8),
               let firstLine = request.components(separatedBy: "\r\n").first else {
             Self.reply("Sign-in failed. Return to CallTock and try again.", on: clientFD)
@@ -308,6 +310,7 @@ final class GoogleCalendarClient {
         let bytes = Data(body.utf8)
         let header = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(bytes.count)\r\nConnection: close\r\n\r\n"
         let response = Data(header.utf8) + bytes
+        NetworkExchangeLog.recordLocalCallbackResponse(String(decoding: response, as: UTF8.self))
         _ = response.withUnsafeBytes { rawBuffer in
             send(descriptor, rawBuffer.baseAddress, rawBuffer.count, 0)
         }
@@ -341,8 +344,7 @@ final class GoogleCalendarClient {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = parameters.map { "\($0.key)=\($0.value.formEncoded)" }.joined(separator: "&").data(using: .utf8)
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw GoogleCalendarError.invalidResponse }
+        let (data, http) = try await perform(request)
         guard (200..<300).contains(http.statusCode) else {
             let oauthError = try? JSONDecoder().decode(OAuthTokenErrorResponse.self, from: data)
             let detail = [oauthError?.error, oauthError?.errorDescription]
@@ -364,14 +366,26 @@ final class GoogleCalendarClient {
     private func get<T: Decodable>(_ url: URL, token: String) async throws -> T {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw GoogleCalendarError.invalidResponse }
+        let (data, http) = try await perform(request)
         guard (200..<300).contains(http.statusCode) else {
             let message = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])
                 .flatMap { ($0["error"] as? [String: Any])?["message"] as? String }
             throw GoogleCalendarError.api(message ?? "Google Calendar returned HTTP \(http.statusCode). Try refreshing or reconnecting.")
         }
         return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    private func perform(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let exchangeID = NetworkExchangeLog.recordRequest(request)
+        do {
+            let (data, response) = try await session.data(for: request)
+            NetworkExchangeLog.recordResponse(id: exchangeID, response: response, data: data)
+            guard let http = response as? HTTPURLResponse else { throw GoogleCalendarError.invalidResponse }
+            return (data, http)
+        } catch {
+            NetworkExchangeLog.recordFailure(id: exchangeID, error: error)
+            throw error
+        }
     }
 
     private static func randomURLSafeString(count: Int) throws -> String {

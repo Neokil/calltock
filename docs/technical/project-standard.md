@@ -53,7 +53,7 @@ Tests/                           # Add Swift unit/UI tests as implementation gro
 
 - Request only the Google Calendar read-only access needed for event and calendar-list display. Never request event editing or unrelated Google scopes.
 - Clearly explain the requested access before sign-in. Support disconnecting the account and clearing credentials and cached event data.
-- Store OAuth tokens in macOS Keychain. Never place tokens, calendar contents, or meeting links in source control, diagnostics, or logs.
+- Store OAuth tokens in macOS Keychain. Never place tokens, calendar contents, or meeting links in source control. The explicitly enabled local raw network log may contain them for debugging; keep it owner-only, make it clearable in the UI, and document its location and contents. Never attach it to diagnostics or share it without redaction.
 - Keep cached calendar data on the Mac, minimize its contents and retention, and do not send it to analytics or another service.
 - Handle OAuth callback URLs and token refresh securely. Do not embed a client secret in the app bundle; use the supported native/installed-app OAuth configuration.
 - Follow macOS sandboxing and entitlements where compatible with required features. Request additional system permissions only when needed and explain their purpose in the UI.

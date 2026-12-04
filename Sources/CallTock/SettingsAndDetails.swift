@@ -121,6 +121,22 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Raw network log") {
+                    Text("Raw OAuth and Calendar requests and responses are saved locally at ~/Library/Logs/CallTock/network.log. This includes authorization codes, access and refresh tokens, and calendar data. The log is readable only by your macOS user.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        NSWorkspace.shared.open(NetworkExchangeLog.prepareFile())
+                    } label: {
+                        Label("Open raw network log", systemImage: "doc.text.magnifyingglass")
+                    }
+                    Button("Clear raw network log", role: .destructive) {
+                        NetworkExchangeLog.clear()
+                    }
+                    .disabled(!NetworkExchangeLog.hasFile)
+                }
+
                 Section {
                     Text("Calendar details stay on this Mac. Google sign-in opens in your default browser.")
                         .font(.caption)

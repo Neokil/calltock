@@ -105,14 +105,16 @@ final class AppState: ObservableObject {
     var statusLine: String {
         if let active = activeMeeting {
             let remaining = max(0, Int(active.end.timeIntervalSinceNow / 60))
-            if let next = nextMeeting(after: active) {
+            if let next = nextMeeting(after: active).flatMap({ Calendar.current.isDateInToday($0.start) ? $0 : nil }) {
                 let gap = max(0, Int(next.start.timeIntervalSince(active.end) / 60))
                 let nextIn = max(0, Int(ceil(next.start.timeIntervalSinceNow / 60)))
                 return "Ends \(remaining)m · Next \(nextIn)m · \(gap)m break"
             }
             return "Ends in \(remaining)m"
         }
-        guard let next = nextMeeting() else { return isConnected ? "No upcoming meeting" : "Connect Google Calendar" }
+        guard let next = upcomingEvents.first(where: { Calendar.current.isDateInToday($0.start) }) else {
+            return isConnected ? "Done for today" : "Connect Google Calendar"
+        }
         let minutes = max(0, Int(ceil(next.start.timeIntervalSinceNow / 60)))
         return minutes < 60 ? "Next in \(minutes)m" : "Next in \(minutes / 60)h \(minutes % 60)m"
     }

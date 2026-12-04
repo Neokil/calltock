@@ -507,6 +507,7 @@ private struct GoogleEvent: Decodable {
 
     func model(calendarID: String) -> CalendarEvent? {
         guard let startDate = start.date, let endDate = end.date else { return nil }
+        guard endDate.timeIntervalSince(startDate) <= 3 * 60 * 60 else { return nil }
         let urls = (conferenceData?.entryPoints ?? []).compactMap { URL(string: $0.uri) }
             + Self.urls(in: description ?? "")
             + Self.urls(in: location ?? "")

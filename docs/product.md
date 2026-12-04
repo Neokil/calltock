@@ -93,7 +93,7 @@ Avoid a large theme/customization system until the core workflow is validated.
 
 - Use the user's local time zone for display and countdowns; respect event time zones and daylight-saving transitions.
 - Include only events where the signed-in user is listed as an attendee from selected Google calendars. Default all calendars to disabled after sign-in, and provide a way to choose which calendars are included in the agenda, countdown, and reminders.
-- Treat all-day events as agenda entries, not timed meetings. Do not trigger a timed full-screen reminder for an all-day event by default.
+- Ignore events scheduled for longer than three hours, including all-day events. Do not trigger timed full-screen reminders for any all-day event.
 - Exclude declined events by default; indicate tentative events distinctly if Google supplies that status.
 - Handle recurring events as their individual instances.
 - Refresh on startup, after sign-in, periodically, and when the user requests it. Show the last successful refresh time and a useful error if offline or authorization has expired.

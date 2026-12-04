@@ -23,9 +23,12 @@ if pgrep -x CallTock >/dev/null 2>&1; then
 fi
 
 if [ -f "$ROOT/.env" ]; then
-    set -a
-    . "$ROOT/.env"
-    set +a
+    OAUTH_CLIENT_ID=$(sed -n 's/^[[:space:]]*OAUTH_CLIENT_ID[[:space:]]*=[[:space:]]*//p' "$ROOT/.env" | head -n 1)
+    case "$OAUTH_CLIENT_ID" in
+        \"*\") OAUTH_CLIENT_ID=${OAUTH_CLIENT_ID#\"}; OAUTH_CLIENT_ID=${OAUTH_CLIENT_ID%\"} ;;
+        \'*\') OAUTH_CLIENT_ID=${OAUTH_CLIENT_ID#\'}; OAUTH_CLIENT_ID=${OAUTH_CLIENT_ID%\'} ;;
+    esac
+    export OAUTH_CLIENT_ID
 fi
 
 open -na "$APP"

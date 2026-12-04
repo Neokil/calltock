@@ -1,6 +1,6 @@
 # Google Calendar setup
 
-CallTock uses Google's desktop OAuth flow with PKCE and a loopback callback on `127.0.0.1`. Sign-in opens the system browser. Create a **Desktop app** OAuth client and enter its client ID in CallTock. The app does not need the client secret: desktop apps are public clients, and PKCE protects the authorization code exchange. Never put a client secret in the app.
+CallTock uses Google's desktop OAuth flow with PKCE and a loopback callback on `127.0.0.1`. Sign-in opens the system browser. Create a **Desktop app** OAuth client and enter its client ID in CallTock. The app does not use a client secret: Desktop apps are public clients, and PKCE protects the authorization code exchange. Never put a client secret in the app.
 
 The app asks for these read-only scopes:
 
@@ -24,9 +24,9 @@ Google Workspace administrators can still block or limit third-party OAuth clien
 
 ## Local development
 
-Use a separate Google Cloud project for development if you later create a production OAuth project. Google documents the Desktop OAuth client secret as optional. If your token endpoint requires one, CallTock's local `make run` target reads `OAUTH_CLIENT_SECRET` from an ignored `.env` file and passes it only to the token and refresh requests. The secret is not copied into the app bundle or source control. Desktop app secrets cannot be kept confidential in a distributed app; use this only for your local development build.
+Use a separate Google Cloud project for development if you later create a production OAuth project. For CallTock, create a client with application type **Desktop app** and use that client's ID. If Google reports `client_secret is missing`, check that the ID belongs to a Desktop app client rather than a Web application client. Desktop apps use PKCE and do not send a client secret.
 
-For local development, create `.env` from `.env.example`. `make run` also reads `OAUTH_CLIENT_ID` as the initial value for the Settings field when no client ID has already been saved.
+For local development, create `.env` from `.env.example`. `make run` reads only `OAUTH_CLIENT_ID` as the initial value for the Settings field when no client ID has already been saved. It ignores other variables in `.env`.
 
 ## References
 

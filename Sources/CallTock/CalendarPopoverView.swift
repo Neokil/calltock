@@ -236,34 +236,48 @@ struct CalendarPopoverView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 7) {
-            Circle()
-                .fill(state.errorMessage == nil ? (state.isConnected ? Color.green : Color.gray) : Color.orange)
-                .frame(width: 6, height: 6)
-            Text(footerStatus)
-                .font(.system(size: 10))
-                .foregroundStyle(CallTockStyle.muted)
-            Spacer()
-            Button {
-                let components = Calendar.current.dateComponents([.year, .month, .day], from: state.selectedDate)
-                if let year = components.year, let month = components.month, let day = components.day,
-                   let url = URL(string: "https://calendar.google.com/calendar/u/0/r/day/\(year)/\(month)/\(day)") {
-                    NSWorkspace.shared.open(url)
+        VStack(spacing: 8) {
+            HStack(spacing: 7) {
+                Circle()
+                    .fill(state.errorMessage == nil ? (state.isConnected ? Color.green : Color.gray) : Color.orange)
+                    .frame(width: 6, height: 6)
+                Text(footerStatus)
+                    .font(.system(size: 10))
+                    .foregroundStyle(CallTockStyle.muted)
+                Spacer()
+                Button {
+                    let components = Calendar.current.dateComponents([.year, .month, .day], from: state.selectedDate)
+                    if let year = components.year, let month = components.month, let day = components.day,
+                       let url = URL(string: "https://calendar.google.com/calendar/u/0/r/day/\(year)/\(month)/\(day)") {
+                        NSWorkspace.shared.open(url)
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.right.square")
                 }
-            } label: {
-                Image(systemName: "arrow.up.right.square")
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open selected day in Google Calendar")
+                Button {
+                    Task { await state.refresh() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .rotationEffect(.degrees(state.isRefreshing ? 90 : 0))
+                }
+                .buttonStyle(.plain)
+                .disabled(!state.isConnected || state.isRefreshing)
+                .accessibilityLabel("Refresh calendars")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Open selected day in Google Calendar")
-            Button {
-                Task { await state.refresh() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .rotationEffect(.degrees(state.isRefreshing ? 90 : 0))
+            HStack {
+                Spacer()
+                Button {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Label("Quit CallTock", systemImage: "power")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(CallTockStyle.muted)
+                }
+                .buttonStyle(.plain)
+                .help("Quit CallTock")
             }
-            .buttonStyle(.plain)
-            .disabled(!state.isConnected || state.isRefreshing)
-            .accessibilityLabel("Refresh calendars")
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 11)

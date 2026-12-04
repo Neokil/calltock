@@ -339,7 +339,15 @@ final class GoogleCalendarClient {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw GoogleCalendarError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
-            throw GoogleCalendarError.authorization("Google token exchange failed (HTTP \(http.statusCode)). Check the OAuth client ID and consent screen configuration.")
+            let oauthError = try? JSONDecoder().decode(OAuthTokenErrorResponse.self, from: data)
+            let detail = [oauthError?.error, oauthError?.errorDescription]
+                .compactMap { $0 }
+                .joined(separator: ": ")
+            let suffix = detail.isEmpty ? "" : " — \(detail)"
+            let hint = oauthError?.error == "invalid_grant"
+                ? " Start a fresh sign-in; Google rejected the authorization code, redirect URI, or PKCE verifier."
+                : " Check the OAuth client ID and consent screen configuration."
+            throw GoogleCalendarError.authorization("Google token exchange failed (HTTP \(http.statusCode)\(suffix)).\(hint)")
         }
         let decoded = try JSONDecoder().decode(TokenResponse.self, from: data)
         guard let refresh = decoded.refreshToken ?? previousRefreshToken else {
@@ -370,6 +378,15 @@ final class GoogleCalendarClient {
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
+    }
+}
+
+private struct OAuthTokenErrorResponse: Decodable {
+    let error: String?
+    let errorDescription: String?
+    enum CodingKeys: String, CodingKey {
+        case error
+        case errorDescription = "error_description"
     }
 }
 

@@ -153,7 +153,7 @@ struct SettingsView: View {
                     Button("Clear network log", role: .destructive) { NetworkExchangeLog.clear() }
                         .disabled(!NetworkExchangeLog.hasFile)
 
-                    Text("Standard output and error are saved to ~/Library/Logs/CallTock/app.log. This can capture diagnostic messages; macOS crash reports are managed separately by Console.")
+                    Text("Standard output and error plus timestamped app, popover, and reminder-window lifecycle messages are saved to ~/Library/Logs/CallTock/app.log. macOS crash reports are managed separately by Console.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -10,6 +10,7 @@ enum CallTockMain {
     static func main() {
         let debugLoggingEnabled = UserDefaults.standard.object(forKey: "debugLoggingEnabled") as? Bool ?? true
         StandardStreamLog.setEnabled(debugLoggingEnabled)
+        StandardStreamLog.record("Process started; debug logging enabled=\(debugLoggingEnabled)")
         let application = NSApplication.shared
         let delegate = CallTockAppDelegate()
         retainedDelegate = delegate
@@ -28,6 +29,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
     private var alertPresenter: ReminderAlertPresenter!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        StandardStreamLog.record("Application finished launching")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "clock", accessibilityDescription: "CallTock")
@@ -38,12 +40,15 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         popover.behavior = .transient
-        popover.animates = true
+        // Avoid AppKit's window transform animation path, which has appeared in
+        // recent crash stacks while its animation objects are being released.
+        popover.animates = false
         alertPresenter = ReminderAlertPresenter()
 
         state.$clockTick.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateStatusItem() }.store(in: &subscriptions)
         state.$pendingAlert.receive(on: RunLoop.main).sink { [weak self] event in
             guard let self else { return }
+            StandardStreamLog.record("Pending reminder changed; present=\(event != nil)")
             if let event { self.alertPresenter.present(event: event, state: self.state) }
             else { self.alertPresenter.dismiss() }
         }.store(in: &subscriptions)
@@ -52,8 +57,12 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func togglePopover(_ sender: Any?) {
         guard let button = statusItem.button else { return }
-        if popover.isShown { popover.performClose(sender) }
+        if popover.isShown {
+            StandardStreamLog.record("Popover close requested")
+            popover.performClose(sender)
+        }
         else {
+            StandardStreamLog.record("Popover show requested")
             let screen = button.window?.screen ?? NSScreen.main
             let maximumHeight = max(1, (screen?.visibleFrame.height ?? 900) / 2)
             let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { [weak self] height in
@@ -75,19 +84,55 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             button.image = NSImage(systemSymbolName: state.isPaused ? "pause.circle" : "clock", accessibilityDescription: "CallTock")
         }
     }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        StandardStreamLog.record("Application will terminate")
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        StandardStreamLog.record("Application resigned active")
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        StandardStreamLog.record("Application became active")
+    }
 }
 
 @MainActor
 final class ReminderAlertPresenter {
     private var windows: [NSWindow] = []
     private var eventID: String?
+    private var closeObserver: NSObjectProtocol?
+
+    init() {
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let window = notification.object as? NSWindow,
+                  self?.windows.contains(where: { $0 === window }) == true else { return }
+            StandardStreamLog.record("Reminder window will close")
+        }
+    }
+
+    deinit {
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+    }
 
     func present(event: CalendarEvent, state: AppState) {
-        guard eventID != event.id else { return }
+        guard eventID != event.id else {
+            StandardStreamLog.record("Reminder already presented; ignoring duplicate update")
+            return
+        }
         dismiss()
         eventID = event.id
-        for screen in NSScreen.screens {
+        let screens = NSScreen.screens
+        StandardStreamLog.record("Presenting reminder on \(screens.count) display(s)")
+        for (index, screen) in screens.enumerated() {
             let window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false, screen: screen)
+            window.identifier = NSUserInterfaceItemIdentifier("CallTock.Reminder.\(index)")
+            window.isReleasedWhenClosed = false
             window.level = .screenSaver
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             window.isOpaque = false
@@ -103,7 +148,12 @@ final class ReminderAlertPresenter {
     }
 
     func dismiss() {
-        windows.forEach { $0.orderOut(nil); $0.close() }
+        guard !windows.isEmpty else {
+            eventID = nil
+            return
+        }
+        StandardStreamLog.record("Dismissing \(windows.count) reminder window(s)")
+        windows.forEach { $0.close() }
         windows.removeAll()
         eventID = nil
     }

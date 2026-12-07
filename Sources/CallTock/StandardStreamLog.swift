@@ -38,6 +38,16 @@ enum StandardStreamLog {
         }
     }
 
+    /// Writes a timestamped, privacy-conscious app lifecycle message to app.log.
+    static func record(_ message: String) {
+        queue.sync {
+            guard logDescriptor != nil else { return }
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            write("\(formatter.string(from: .now)) [CallTock] \(message)\n")
+        }
+    }
+
     static func clear() {
         queue.sync {
             if let logDescriptor {

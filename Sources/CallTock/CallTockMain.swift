@@ -133,7 +133,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             popover.contentViewController = NSHostingController(rootView: content)
             popover.contentSize = NSSize(width: 380, height: content.preferredHeight)
             NSApp.activate(ignoringOtherApps: true)
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
             popover.contentViewController?.view.window?.identifier = NSUserInterfaceItemIdentifier("CallTock.Popover")
             popover.contentViewController?.view.window?.makeKey()
         }

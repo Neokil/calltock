@@ -94,6 +94,7 @@ final class AppState: ObservableObject {
         StandardStreamLog.setEnabled(isDebugLoggingEnabled)
         isConnected = isUITesting || client.isConnected
         if isUITesting {
+            hasLoadedInitialData = true
             let now = Date.now
             let calendarID = "ui-test-calendar"
             calendars = [CalendarSource(id: calendarID, summary: "Sample Calendar", primary: true, accessRole: "owner")]
@@ -104,8 +105,8 @@ final class AppState: ObservableObject {
                     title: "Design sync",
                     descriptionText: "Review this week’s product work.",
                     location: "Studio A",
-                    start: now.addingTimeInterval(15 * 60),
-                    end: now.addingTimeInterval(45 * 60),
+                    start: now.addingTimeInterval(-28 * 60),
+                    end: now.addingTimeInterval(1 * 60 + 59),
                     isAllDay: false,
                     joinURL: URL(string: "https://meet.example.test/design-sync"),
                     eventURL: nil,
@@ -117,8 +118,8 @@ final class AppState: ObservableObject {
                     title: "Weekly planning",
                     descriptionText: "Plan the week’s priorities and focus time.",
                     location: nil,
-                    start: now.addingTimeInterval(75 * 60),
-                    end: now.addingTimeInterval(105 * 60),
+                    start: now.addingTimeInterval(21 * 60 + 59),
+                    end: now.addingTimeInterval(51 * 60 + 59),
                     isAllDay: false,
                     joinURL: nil,
                     eventURL: nil,
@@ -150,7 +151,7 @@ final class AppState: ObservableObject {
     var statusLine: String {
         if isConnected && !hasLoadedInitialData { return "Loading..." }
         if let active = activeMeeting {
-            let remaining = max(0, Int(active.end.timeIntervalSinceNow / 60))
+            let remaining = max(0, Int(ceil(active.end.timeIntervalSinceNow / 60)))
             if let next = nextMeeting(after: active).flatMap({ Calendar.current.isDateInToday($0.start) ? $0 : nil }) {
                 let gap = max(0, Int(next.start.timeIntervalSince(active.end) / 60))
                 let nextIn = max(0, Int(ceil(next.start.timeIntervalSinceNow / 60)))

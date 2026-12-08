@@ -29,6 +29,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
     private var uiTestWindow: NSWindow?
+    private var uiTestDocumentWindow: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
     private var alertPresenter: ReminderAlertPresenter!
 
@@ -59,8 +60,60 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         updateStatusItem()
         if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
             StandardStreamLog.record("Showing UI test window")
-            showUITestWindow()
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-notification") {
+                showUITestDocumentWindow()
+            } else {
+                showUITestWindow()
+            }
         }
+    }
+
+    private func showUITestDocumentWindow() {
+        NSApp.setActivationPolicy(.regular)
+        let screenFrame = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1200, height: 800)
+        let documentWindow = NSWindow(
+            contentRect: screenFrame.insetBy(dx: 42, dy: 38),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        documentWindow.identifier = NSUserInterfaceItemIdentifier("CallTock.UITestDocument")
+        documentWindow.title = "Weekly planning — Notes"
+        documentWindow.isReleasedWhenClosed = false
+
+        let scrollView = NSScrollView(frame: NSRect(origin: .zero, size: documentWindow.contentLayoutRect.size))
+        scrollView.hasVerticalScroller = true
+        scrollView.drawsBackground = true
+        let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: scrollView.contentSize.width, height: scrollView.contentSize.height))
+        textView.string = """
+        Weekly planning
+        Tuesday, December 8
+
+        Agenda
+
+        1. Review this week’s priorities
+        2. Confirm project owners and milestones
+        3. Leave focus time for the team
+
+        Notes
+
+        Keep the schedule realistic and leave room for questions.
+        """
+        textView.font = .systemFont(ofSize: 15)
+        textView.textContainerInset = NSSize(width: 56, height: 42)
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.isVerticallyResizable = true
+        textView.isHorizontallyResizable = false
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+        scrollView.documentView = textView
+        documentWindow.contentView = scrollView
+        documentWindow.center()
+        uiTestDocumentWindow = documentWindow
+        NSApp.activate(ignoringOtherApps: true)
+        documentWindow.makeKeyAndOrderFront(nil)
+        StandardStreamLog.record("Showing UI test notes document behind the reminder")
     }
 
     private func showUITestWindow() {

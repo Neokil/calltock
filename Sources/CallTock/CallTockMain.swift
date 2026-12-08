@@ -133,9 +133,19 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             popover.contentViewController = NSHostingController(rootView: content)
             popover.contentSize = NSSize(width: 380, height: content.preferredHeight)
             NSApp.activate(ignoringOtherApps: true)
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .maxY)
-            popover.contentViewController?.view.window?.identifier = NSUserInterfaceItemIdentifier("CallTock.Popover")
-            popover.contentViewController?.view.window?.makeKey()
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            if let popoverWindow = popover.contentViewController?.view.window {
+                popoverWindow.identifier = NSUserInterfaceItemIdentifier("CallTock.Popover")
+                if isUITesting, let screen = button.window?.screen ?? NSScreen.main {
+                    let anchorInWindow = button.convert(button.bounds, to: nil)
+                    let anchorOnScreen = button.window?.convertToScreen(anchorInWindow)
+                    let frame = popoverWindow.frame
+                    let desiredX = (anchorOnScreen?.midX ?? screen.frame.midX) - frame.width / 2
+                    let x = min(max(desiredX, screen.frame.minX + 8), screen.frame.maxX - frame.width - 8)
+                    popoverWindow.setFrameOrigin(NSPoint(x: x, y: screen.visibleFrame.maxY - frame.height))
+                }
+                popoverWindow.makeKey()
+            }
         }
     }
 

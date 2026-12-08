@@ -10,6 +10,7 @@ final class AppState: ObservableObject {
     @Published private(set) var events: [CalendarEvent] = []
     @Published private(set) var isConnected = false
     @Published private(set) var isRefreshing = false
+    @Published private(set) var hasLoadedInitialData = false
     @Published private(set) var lastRefresh: Date?
     @Published private(set) var clockTick = Date.now
     @Published var errorMessage: String?
@@ -27,6 +28,9 @@ final class AppState: ObservableObject {
     }
     @Published var playSound = UserDefaults.standard.object(forKey: "playReminderSound") as? Bool ?? true {
         didSet { UserDefaults.standard.set(playSound, forKey: "playReminderSound") }
+    }
+    @Published var reminderBackgroundTransparency = UserDefaults.standard.object(forKey: "reminderBackgroundTransparency") as? Double ?? 0.35 {
+        didSet { UserDefaults.standard.set(reminderBackgroundTransparency, forKey: "reminderBackgroundTransparency") }
     }
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
     @Published var googleOAuthClientID = AppState.loadOAuthClientID() {
@@ -103,6 +107,7 @@ final class AppState: ObservableObject {
     }
 
     var statusLine: String {
+        if isConnected && !hasLoadedInitialData { return "Loading..." }
         if let active = activeMeeting {
             let remaining = max(0, Int(active.end.timeIntervalSinceNow / 60))
             if let next = nextMeeting(after: active).flatMap({ Calendar.current.isDateInToday($0.start) ? $0 : nil }) {
@@ -245,6 +250,7 @@ final class AppState: ObservableObject {
             errorMessage = error.localizedDescription
             if case GoogleCalendarError.missingCredentials = error { isConnected = false }
         }
+        hasLoadedInitialData = true
         isRefreshing = false
     }
 

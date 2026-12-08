@@ -70,7 +70,9 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             }
             popover.contentViewController = NSHostingController(rootView: content)
             popover.contentSize = NSSize(width: 380, height: content.preferredHeight)
+            NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
         }
     }
 
@@ -91,6 +93,10 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidResignActive(_ notification: Notification) {
         StandardStreamLog.record("Application resigned active")
+        if popover.isShown {
+            StandardStreamLog.record("Closing popover after app lost focus")
+            popover.performClose(nil)
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -136,7 +142,7 @@ final class ReminderAlertPresenter {
             window.level = .screenSaver
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
             window.isOpaque = false
-            window.backgroundColor = NSColor(calibratedWhite: 0.035, alpha: 0.98)
+            window.backgroundColor = .clear
             window.hasShadow = false
             window.ignoresMouseEvents = false
             window.contentView = NSHostingView(rootView: MeetingReminderView(event: event, state: state))

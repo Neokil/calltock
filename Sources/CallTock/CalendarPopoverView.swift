@@ -75,7 +75,7 @@ struct CalendarPopoverView: View {
                 .buttonStyle(.bordered)
                 .help(state.isPaused ? "Resume meeting reminders" : "Pause meeting reminders")
                 NavigationLink(destination: SettingsView(state: state)) {
-                    Image(systemName: "slider.horizontal.3")
+                    Image(systemName: "gearshape")
                 }
                 .buttonStyle(.bordered)
                 .help("Settings")

@@ -27,6 +27,8 @@ make build
 make run
 ```
 
+`make run` keeps the app attached to the launching shell. If it exits abnormally, the run script copies any new macOS crash report into `~/Library/Logs/CallTock/crash-reports/`.
+
 The app is currently an unsigned local development build. Enter your OAuth client ID and secret in CallTock settings before connecting Google Calendar. OAuth publishing and verification may be required for accounts beyond the project's test users.
 
 ## Product and technical docs
@@ -40,7 +42,7 @@ The app is currently an unsigned local development build. Enter your OAuth clien
 
 Calendar event data is fetched directly from Google and held in memory while CallTock runs. The OAuth client ID and secret, plus refresh tokens, are stored in macOS Keychain. CallTock does not send calendar data to a backend or analytics service.
 
-Debug logging can be enabled or disabled in Settings. When enabled, CallTock writes OAuth and Google Calendar exchanges to `~/Library/Logs/CallTock/network.log` (with the OAuth client secret redacted) and process stdout/stderr plus timestamped app, popover, and reminder-window lifecycle messages to `~/Library/Logs/CallTock/app.log`. The network log can contain authorization codes, access and refresh tokens, and calendar data. Both files are restricted to your macOS user and can be opened or cleared from Settings. Review and redact them before sharing.
+Debug logging can be enabled or disabled in Settings. When enabled, CallTock writes OAuth and Google Calendar exchanges to `~/Library/Logs/CallTock/network.log` (with the OAuth client secret redacted) and process stdout/stderr plus timestamped app, popover, and reminder-window lifecycle messages to `~/Library/Logs/CallTock/app.log`. Running through `make run` also copies new macOS crash reports to `~/Library/Logs/CallTock/crash-reports/`. The network log can contain authorization codes, access and refresh tokens, and calendar data; crash reports can contain system and process details. Review and redact logs before sharing.
 
 ## License
 

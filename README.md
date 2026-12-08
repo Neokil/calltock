@@ -1,6 +1,6 @@
-# CallTock for macOS
+# CallTock, Watches the clock... so you are on time
 
-<p align="center"><img src="Assets/CallTock-Logo.svg" alt="CallTock — watches the clock for you, so you don’t miss meetings" width="520"></p>
+<p align="left"><img src="Assets/CallTock-Logo.svg" alt="CallTock — watches the clock so you are on time" width="100%"></p>
 
 CallTock is a native macOS menu bar companion for Google Calendar. It keeps the current meeting and the break before the next one in view, with a compact month calendar, event details, and prominent reminders.
 

@@ -25,6 +25,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
     private let state = AppState()
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
+    private var uiTestWindow: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
     private var alertPresenter: ReminderAlertPresenter!
 
@@ -53,6 +54,36 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             else { self.alertPresenter.dismiss() }
         }.store(in: &subscriptions)
         updateStatusItem()
+        if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+            showUITestWindow()
+        }
+    }
+
+    private func showUITestWindow() {
+        NSApp.setActivationPolicy(.regular)
+        let screen = NSScreen.main
+        let maximumHeight = max(1, (screen?.visibleFrame.height ?? 900) / 2)
+        var window: NSWindow?
+        let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { height in
+            window?.setContentSize(NSSize(width: 380, height: height))
+        }
+        let testWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 380, height: content.preferredHeight),
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
+        )
+        testWindow.identifier = NSUserInterfaceItemIdentifier("CallTock.UITestPopover")
+        testWindow.isReleasedWhenClosed = false
+        testWindow.isOpaque = false
+        testWindow.backgroundColor = .clear
+        testWindow.hasShadow = true
+        testWindow.contentViewController = NSHostingController(rootView: content)
+        testWindow.center()
+        uiTestWindow = testWindow
+        window = testWindow
+        NSApp.activate(ignoringOtherApps: true)
+        testWindow.makeKeyAndOrderFront(nil)
     }
 
     @objc private func togglePopover(_ sender: Any?) {

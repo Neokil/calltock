@@ -202,6 +202,8 @@ struct CalendarPopoverView: View {
                             CalendarEventRow(event: event, isSelected: state.selectedEvent?.id == event.id)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(event.title)
                         .accessibilityIdentifier("event-\(event.id)")
                     }
                 }

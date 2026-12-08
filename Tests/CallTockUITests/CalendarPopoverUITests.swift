@@ -14,8 +14,10 @@ final class CalendarPopoverUITests: XCTestCase {
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {
         let window = app.windows.firstMatch
-        XCTAssertTrue(window.buttons["event-ui-test-design-sync"].waitForExistence(timeout: 5))
-        XCTAssertTrue(window.buttons["event-ui-test-planning-review"].exists)
+        let designSync = window.descendants(matching: .any)["event-ui-test-design-sync"]
+        let planningReview = window.descendants(matching: .any)["event-ui-test-planning-review"]
+        XCTAssertTrue(designSync.waitForExistence(timeout: 5), "Missing Design sync row. UI hierarchy: \(window.debugDescription)")
+        XCTAssertTrue(planningReview.exists, "Missing Planning review row. UI hierarchy: \(window.debugDescription)")
         saveScreenshot(window, named: "popover.png")
     }
 
@@ -27,7 +29,8 @@ final class CalendarPopoverUITests: XCTestCase {
         dayButton.click()
 
         let window = app.windows.firstMatch
-        XCTAssertTrue(window.buttons["event-ui-test-weekly-planning"].waitForExistence(timeout: 5))
+        let weeklyPlanning = window.descendants(matching: .any)["event-ui-test-weekly-planning"]
+        XCTAssertTrue(weeklyPlanning.waitForExistence(timeout: 5), "Missing Weekly planning row. UI hierarchy: \(window.debugDescription)")
         saveScreenshot(window, named: "calendar-agenda.png")
     }
 

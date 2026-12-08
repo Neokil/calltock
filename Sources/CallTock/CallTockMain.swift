@@ -25,10 +25,10 @@ enum CallTockMain {
 
 @MainActor
 final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
+    private let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
     private let state = AppState()
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
-    private var uiTestWindow: NSWindow?
     private var uiTestDocumentWindow: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
     private var alertPresenter: ReminderAlertPresenter!
@@ -44,7 +44,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             button.setAccessibilityLabel(state.statusAccessibilityLabel)
         }
 
-        popover.behavior = .transient
+        popover.behavior = isUITesting ? .applicationDefined : .transient
         // Avoid AppKit's window transform animation path, which has appeared in
         // recent crash stacks while its animation objects are being released.
         popover.animates = false
@@ -58,12 +58,12 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             else { self.alertPresenter.dismiss() }
         }.store(in: &subscriptions)
         updateStatusItem()
-        if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+        if isUITesting {
             StandardStreamLog.record("Showing UI test window")
             if ProcessInfo.processInfo.arguments.contains("--ui-testing-notification") {
                 showUITestDocumentWindow()
             } else {
-                showUITestWindow()
+                DispatchQueue.main.async { [weak self] in self?.togglePopover(nil) }
             }
         }
     }
@@ -116,40 +116,6 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         StandardStreamLog.record("Showing UI test notes document behind the reminder")
     }
 
-    private func showUITestWindow() {
-        NSApp.setActivationPolicy(.regular)
-        let screen = NSScreen.main
-        let maximumHeight = max(1, screen?.visibleFrame.height ?? 900)
-        var window: NSWindow?
-        let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { height in
-            window?.setContentSize(NSSize(width: 380, height: height))
-        }
-        let testWindow = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 380, height: content.preferredHeight),
-            styleMask: [.titled, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        testWindow.identifier = NSUserInterfaceItemIdentifier("CallTock.UITestPopover")
-        testWindow.title = "CallTock"
-        testWindow.titleVisibility = .hidden
-        testWindow.titlebarAppearsTransparent = true
-        testWindow.standardWindowButton(.closeButton)?.isHidden = true
-        testWindow.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        testWindow.standardWindowButton(.zoomButton)?.isHidden = true
-        testWindow.isReleasedWhenClosed = false
-        testWindow.isOpaque = false
-        testWindow.backgroundColor = .clear
-        testWindow.hasShadow = true
-        testWindow.contentViewController = NSHostingController(rootView: content)
-        testWindow.center()
-        uiTestWindow = testWindow
-        window = testWindow
-        NSApp.activate(ignoringOtherApps: true)
-        testWindow.makeKeyAndOrderFront(nil)
-        StandardStreamLog.record("UI test window visible=\(testWindow.isVisible); policy=\(NSApp.activationPolicy().rawValue)")
-    }
-
     @objc private func togglePopover(_ sender: Any?) {
         guard let button = statusItem.button else { return }
         if popover.isShown {
@@ -167,6 +133,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             popover.contentSize = NSSize(width: 380, height: content.preferredHeight)
             NSApp.activate(ignoringOtherApps: true)
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.identifier = NSUserInterfaceItemIdentifier("CallTock.Popover")
             popover.contentViewController?.view.window?.makeKey()
         }
     }
@@ -188,7 +155,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidResignActive(_ notification: Notification) {
         StandardStreamLog.record("Application resigned active")
-        if popover.isShown {
+        if popover.isShown && !isUITesting {
             StandardStreamLog.record("Closing popover after app lost focus")
             popover.performClose(nil)
         }

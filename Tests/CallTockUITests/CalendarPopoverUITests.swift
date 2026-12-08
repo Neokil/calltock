@@ -10,13 +10,13 @@ final class CalendarPopoverUITests: XCTestCase {
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {
         launchApp()
-        let window = app.windows.matching(identifier: "CallTock.UITestPopover").firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "The test harness should show the calendar popover")
+        let window = app.windows.matching(identifier: "CallTock.Popover").firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "The menu bar popover should be visible. UI hierarchy: \(app.debugDescription)")
         let designSync = window.descendants(matching: .any)["event-ui-test-design-sync"]
         let weeklyPlanning = window.descendants(matching: .any)["event-ui-test-weekly-planning"]
         XCTAssertTrue(designSync.waitForExistence(timeout: 5), "Missing Design sync row. UI hierarchy: \(window.debugDescription)")
         XCTAssertTrue(weeklyPlanning.exists, "Missing Weekly planning row. UI hierarchy: \(window.debugDescription)")
-        saveScreenshot(window, named: "popover.png")
+        saveFullscreenScreenshot(named: "popover.png")
     }
 
     func testFullscreenNotificationSavesScreenshot() throws {
@@ -34,9 +34,8 @@ final class CalendarPopoverUITests: XCTestCase {
         app.launch()
     }
 
-    private func saveScreenshot(_ window: XCUIElement, named name: String) {
-        let screenshot = window.screenshot()
-        let attachment = XCTAttachment(screenshot: screenshot)
+    private func saveFullscreenScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

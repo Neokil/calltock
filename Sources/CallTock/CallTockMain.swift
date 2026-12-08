@@ -73,7 +73,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         }
         let testWindow = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 380, height: content.preferredHeight),
-            styleMask: .borderless,
+            styleMask: [.titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )

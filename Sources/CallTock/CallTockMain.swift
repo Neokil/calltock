@@ -15,7 +15,9 @@ enum CallTockMain {
         let delegate = CallTockAppDelegate()
         retainedDelegate = delegate
         application.delegate = delegate
-        application.setActivationPolicy(.accessory)
+        application.setActivationPolicy(
+            ProcessInfo.processInfo.arguments.contains("--ui-testing") ? .regular : .accessory
+        )
         application.run()
     }
 }

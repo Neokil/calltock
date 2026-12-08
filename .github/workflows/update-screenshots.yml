@@ -9,7 +9,7 @@ permissions:
 jobs:
   screenshots:
     name: Capture and update screenshots
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 20
 
     steps:

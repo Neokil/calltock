@@ -6,7 +6,7 @@ build:
 icon:
 	./Scripts/build-icon.sh
 
-package: build
+package: icon build
 	./Scripts/package-app.sh
 
 run: package

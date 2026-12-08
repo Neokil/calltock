@@ -6,9 +6,12 @@ final class CalendarPopoverUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--open-popover"]
+        app.launchArguments = ["--ui-testing"]
         app.launch()
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10), "CallTock popover should open on launch")
+        let statusItem = app.statusItems.firstMatch
+        XCTAssertTrue(statusItem.waitForExistence(timeout: 10), "CallTock should install its menu bar status item")
+        statusItem.click()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10), "Clicking the status item should open the popover")
     }
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {

@@ -53,11 +53,6 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             else { self.alertPresenter.dismiss() }
         }.store(in: &subscriptions)
         updateStatusItem()
-        if ProcessInfo.processInfo.arguments.contains("--open-popover") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-                self?.togglePopover(nil)
-            }
-        }
     }
 
     @objc private func togglePopover(_ sender: Any?) {

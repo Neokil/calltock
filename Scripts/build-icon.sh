@@ -6,7 +6,7 @@ ICONSET="$BUILD/CallTock.iconset"
 SOURCE="$BUILD/CallTock-AppIcon.png"
 
 mkdir -p "$BUILD"
-sips -s format png "$ROOT/Assets/CallTock-AppIcon.svg" --out "$SOURCE" >/dev/null
+cp "$ROOT/Assets/CallTock-AppIcon.png" "$SOURCE"
 rm -rf "$ICONSET"
 mkdir -p "$ICONSET"
 
@@ -27,4 +27,4 @@ make_icon icon_256x256@2x.png 512
 make_icon icon_512x512.png 512
 make_icon icon_512x512@2x.png 1024
 
-iconutil -c icns "$ICONSET" -o "$BUILD/CallTock.icns"
+python3 "$ROOT/Scripts/assemble-icns.py" "$ICONSET" "$BUILD/CallTock.icns"

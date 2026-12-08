@@ -14,8 +14,8 @@ final class CalendarPopoverUITests: XCTestCase {
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {
         let window = app.windows.firstMatch
-        XCTAssertTrue(window.staticTexts["Design sync"].waitForExistence(timeout: 5))
-        XCTAssertTrue(window.staticTexts["Planning review"].exists)
+        XCTAssertTrue(window.buttons["event-ui-test-design-sync"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["event-ui-test-planning-review"].exists)
         saveScreenshot(window, named: "popover.png")
     }
 
@@ -27,7 +27,7 @@ final class CalendarPopoverUITests: XCTestCase {
         dayButton.click()
 
         let window = app.windows.firstMatch
-        XCTAssertTrue(window.staticTexts["Weekly planning"].waitForExistence(timeout: 5))
+        XCTAssertTrue(window.buttons["event-ui-test-weekly-planning"].waitForExistence(timeout: 5))
         saveScreenshot(window, named: "calendar-agenda.png")
     }
 

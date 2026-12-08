@@ -5,6 +5,7 @@ import ServiceManagement
 
 @MainActor
 final class AppState: ObservableObject {
+    private let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
     private let oauthCredentials = OAuthClientCredentialsVault()
     @Published private(set) var calendars: [CalendarSource] = []
     @Published private(set) var events: [CalendarEvent] = []
@@ -36,7 +37,9 @@ final class AppState: ObservableObject {
     @Published var googleOAuthClientID = AppState.loadOAuthClientID() {
         didSet { saveOAuthCredential(googleOAuthClientID, isSecret: false) }
     }
-    @Published var googleOAuthClientSecret = OAuthClientCredentialsVault().loadClientSecret() ?? "" {
+    @Published var googleOAuthClientSecret = ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        ? ""
+        : (OAuthClientCredentialsVault().loadClientSecret() ?? "") {
         didSet { saveOAuthCredential(googleOAuthClientSecret, isSecret: true) }
     }
     @Published var isDebugLoggingEnabled = UserDefaults.standard.object(forKey: "debugLoggingEnabled") as? Bool ?? true {
@@ -48,7 +51,7 @@ final class AppState: ObservableObject {
     @Published private(set) var oauthCredentialStorageError: String?
     @Published var pendingAlert: CalendarEvent?
 
-    private let client = GoogleCalendarClient()
+    private let client: GoogleCalendarClient
     private var selectedCalendarIDs = Set(UserDefaults.standard.stringArray(forKey: "selectedCalendarIDs") ?? [])
     private var hasCalendarSelection = UserDefaults.standard.object(forKey: "selectedCalendarIDs") != nil
     private var dismissedEventIDs = Set(UserDefaults.standard.stringArray(forKey: "dismissedEventIDs") ?? [])
@@ -59,6 +62,7 @@ final class AppState: ObservableObject {
     private var lastRefreshAttempt: Date = .distantPast
 
     private static func loadOAuthClientID() -> String {
+        if ProcessInfo.processInfo.arguments.contains("--ui-testing") { return "" }
         let vault = OAuthClientCredentialsVault()
         if let saved = vault.loadClientID() { return saved }
 
@@ -86,8 +90,57 @@ final class AppState: ObservableObject {
     }
 
     init() {
+        client = GoogleCalendarClient(useMockData: isUITesting)
         StandardStreamLog.setEnabled(isDebugLoggingEnabled)
-        isConnected = client.isConnected
+        isConnected = isUITesting || client.isConnected
+        if isUITesting {
+            let now = Date.now
+            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now.dayStart) ?? now
+            let tomorrowMorning = Calendar.current.date(bySettingHour: 9, minute: 30, second: 0, of: tomorrow) ?? tomorrow
+            let calendarID = "ui-test-calendar"
+            calendars = [CalendarSource(id: calendarID, summary: "Sample Calendar", primary: true, accessRole: "owner")]
+            events = [
+                CalendarEvent(
+                    id: "ui-test-design-sync",
+                    calendarID: calendarID,
+                    title: "Design sync",
+                    descriptionText: "Review this week’s product work.",
+                    location: "Studio A",
+                    start: now.addingTimeInterval(15 * 60),
+                    end: now.addingTimeInterval(45 * 60),
+                    isAllDay: false,
+                    joinURL: URL(string: "https://meet.example.test/design-sync"),
+                    eventURL: nil,
+                    status: "confirmed"
+                ),
+                CalendarEvent(
+                    id: "ui-test-planning-review",
+                    calendarID: calendarID,
+                    title: "Planning review",
+                    descriptionText: "A sample agenda event for UI tests.",
+                    location: nil,
+                    start: now.addingTimeInterval(75 * 60),
+                    end: now.addingTimeInterval(105 * 60),
+                    isAllDay: false,
+                    joinURL: nil,
+                    eventURL: nil,
+                    status: "confirmed"
+                ),
+                CalendarEvent(
+                    id: "ui-test-weekly-planning",
+                    calendarID: calendarID,
+                    title: "Weekly planning",
+                    descriptionText: "A sample event on the next day.",
+                    location: "Conference room",
+                    start: tomorrowMorning,
+                    end: tomorrowMorning.addingTimeInterval(45 * 60),
+                    isAllDay: false,
+                    joinURL: nil,
+                    eventURL: nil,
+                    status: "confirmed"
+                )
+            ]
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -231,6 +284,10 @@ final class AppState: ObservableObject {
 
     func refresh() async {
         lastRefreshAttempt = .now
+        if isUITesting {
+            hasLoadedInitialData = true
+            return
+        }
         guard isConnected else { return }
         isRefreshing = true
         errorMessage = nil

@@ -121,12 +121,12 @@ final class GoogleCalendarClient {
     private var tokens: OAuthTokens? { didSet { if let tokens { try? vault.save(tokens) } } }
     private let session: URLSession
 
-    init() {
+    init(useMockData: Bool = false) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
         configuration.timeoutIntervalForResource = 40
         self.session = URLSession(configuration: configuration)
-        self.tokens = vault.load()
+        self.tokens = useMockData ? nil : vault.load()
     }
 
     var isConnected: Bool { tokens != nil }

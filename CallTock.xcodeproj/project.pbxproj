@@ -1,0 +1,93 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* AppState.swift */; };
+		A10000000000000000000002 /* CalendarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* CalendarModels.swift */; };
+		A10000000000000000000003 /* CalendarPopoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* CalendarPopoverView.swift */; };
+		A10000000000000000000004 /* CallTockMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* CallTockMain.swift */; };
+		A10000000000000000000005 /* GoogleCalendarClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* GoogleCalendarClient.swift */; };
+		A10000000000000000000006 /* NetworkExchangeLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* NetworkExchangeLog.swift */; };
+		A10000000000000000000007 /* SettingsAndDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* SettingsAndDetails.swift */; };
+		A10000000000000000000008 /* StandardStreamLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* StandardStreamLog.swift */; };
+		A10000000000000000000009 /* CalendarPopoverUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* CalendarPopoverUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A30000000000000000000001 /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = A40000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = A50000000000000000000002; remoteInfo = CallTock; };
+/* End PBXContainerItemProxy section */
+
+
+/* Begin PBXFileReference section */
+		A20000000000000000000001 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* CalendarModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarModels.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* CalendarPopoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarPopoverView.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* CallTockMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallTockMain.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* GoogleCalendarClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoogleCalendarClient.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* NetworkExchangeLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkExchangeLog.swift; sourceTree = "<group>"; };
+		A20000000000000000000007 /* SettingsAndDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsAndDetails.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* StandardStreamLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandardStreamLog.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* CalendarPopoverUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarPopoverUITests.swift; sourceTree = "<group>"; };
+		A2000000000000000000000A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A2000000000000000000000B /* CallTock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CallTock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2000000000000000000000C /* CallTockUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CallTockUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A70000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A70000000000000000000002 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A80000000000000000000001 = {isa = PBXGroup; children = (A80000000000000000000002 /* Sources */, A80000000000000000000003 /* Tests */, A80000000000000000000004 /* Packaging */, A80000000000000000000005 /* Products */, ); sourceTree = "<group>"; };
+		A80000000000000000000002 /* Sources */ = {isa = PBXGroup; path = Sources/CallTock; sourceTree = "<group>"; children = (A20000000000000000000001, A20000000000000000000002, A20000000000000000000003, A20000000000000000000004, A20000000000000000000005, A20000000000000000000006, A20000000000000000000007, A20000000000000000000008, ); };
+		A80000000000000000000003 /* Tests */ = {isa = PBXGroup; path = Tests/CallTockUITests; sourceTree = "<group>"; children = (A20000000000000000000009, ); };
+		A80000000000000000000004 /* Packaging */ = {isa = PBXGroup; path = Packaging; sourceTree = "<group>"; children = (A2000000000000000000000A, ); };
+		A80000000000000000000005 /* Products */ = {isa = PBXGroup; name = Products; sourceTree = "<group>"; children = (A2000000000000000000000B, A2000000000000000000000C, ); };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A50000000000000000000001 /* CallTockUITests */ = {isa = PBXNativeTarget; buildConfigurationList = A90000000000000000000002; buildPhases = (A70000000000000000000002, A10000000000000000000010 /* Sources */, ); buildRules = (); dependencies = (AA0000000000000000000001, ); name = CallTockUITests; productName = CallTockUITests; productReference = A2000000000000000000000C /* CallTockUITests.xctest */; productType = "com.apple.product-type.bundle.ui-testing"; };
+		A50000000000000000000002 /* CallTock */ = {isa = PBXNativeTarget; buildConfigurationList = A90000000000000000000001; buildPhases = (A70000000000000000000001, AB0000000000000000000001 /* Sources */, AC0000000000000000000001 /* Resources */, ); buildRules = (); dependencies = (); name = CallTock; productName = CallTock; productReference = A2000000000000000000000B /* CallTock.app */; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A40000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 16.0; TestTargetID = A50000000000000000000002; }; A50000000000000000000002 = {CreatedOnToolsVersion = 16.0; }; }; }; buildConfigurationList = A90000000000000000000003; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = A80000000000000000000001; productRefGroup = A80000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (A50000000000000000000002, A50000000000000000000001, ); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AC0000000000000000000001 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AB0000000000000000000001 /* App Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008, ); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000010 /* UI Test Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000009, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA0000000000000000000001 /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = A50000000000000000000002 /* CallTock */; targetProxy = A30000000000000000000001 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AD0000000000000000000100 /* Debug project */ = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
+		AD0000000000000000000200 /* Release project */ = {isa = XCBuildConfiguration; buildSettings = {MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
+		AD0000000000000000000300 /* Debug app */ = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Packaging/UITest-Info.plist; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.neokil.calltock.uitesting; PRODUCT_NAME = CallTock; SWIFT_VERSION = 5.0; }; name = Debug; };
+		AD0000000000000000000400 /* Release app */ = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Packaging/UITest-Info.plist; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.neokil.calltock.uitesting; PRODUCT_NAME = CallTock; SWIFT_VERSION = 5.0; }; name = Release; };
+		AD0000000000000000000500 /* Debug UI Tests */ = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.neokil.calltock.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TEST_TARGET_NAME = CallTock; }; name = Debug; };
+		AD0000000000000000000600 /* Release UI Tests */ = {isa = XCBuildConfiguration; buildSettings = {GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = com.neokil.calltock.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TEST_TARGET_NAME = CallTock; }; name = Release; };
+		AD0000000000000000000700 /* Debug project settings */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Debug; };
+		AD0000000000000000000800 /* Release project settings */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A90000000000000000000001 /* App configs */ = {isa = XCConfigurationList; buildConfigurations = (AD0000000000000000000300, AD0000000000000000000400, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A90000000000000000000002 /* UI test configs */ = {isa = XCConfigurationList; buildConfigurations = (AD0000000000000000000500, AD0000000000000000000600, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A90000000000000000000003 /* Project configs */ = {isa = XCConfigurationList; buildConfigurations = (AD0000000000000000000700, AD0000000000000000000800, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A40000000000000000000001 /* Project object */;
+}

@@ -1,0 +1,36 @@
+name: Update Screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    name: Capture and update screenshots
+    runs-on: macos-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Run UI tests and generate screenshots
+        run: make ui-test
+
+      - name: Commit and push updated screenshots
+        run: |
+          case "$GITHUB_REF" in
+            refs/heads/*) ;;
+            *) echo "Run this workflow on a branch so it can push the screenshots." >&2; exit 1 ;;
+          esac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Assets/Screenshots/popover.png Assets/Screenshots/calendar-agenda.png
+          if git diff --cached --quiet; then
+            echo "Screenshots are already up to date."
+            exit 0
+          fi
+          git commit -m "Update README screenshots"
+          git push origin "HEAD:${GITHUB_REF}"

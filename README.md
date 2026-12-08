@@ -4,6 +4,13 @@
 
 CallTock is a native macOS menu bar companion for Google Calendar. It keeps the current meeting and the break before the next one in view, with a compact month calendar, event details, and prominent reminders.
 
+## Screenshots
+
+<p align="left">
+  <img src="Assets/Screenshots/popover.png" alt="CallTock popover with a sample day agenda" width="380">
+  <img src="Assets/Screenshots/calendar-agenda.png" alt="CallTock calendar with the selected day agenda" width="380">
+</p>
+
 ## Features
 
 - Menu bar countdown to the next meeting; during a meeting, shows its remaining time and the gap before the next one.
@@ -30,6 +37,8 @@ make run
 `make run` keeps the app attached to the launching shell. If it exits abnormally, the run script copies any new macOS crash report into `~/Library/Logs/CallTock/crash-reports/`.
 
 The app is currently an unsigned local development build. Enter your OAuth client ID and secret in CallTock settings before connecting Google Calendar. OAuth publishing and verification may be required for accounts beyond the project's test users.
+
+Run the macOS UI tests and generate sample screenshots with `make ui-test`. The UI test launch mode uses synthetic events and does not read Google credentials or calendar data. To update the checked-in screenshots from GitHub Actions, run **Actions → Update Screenshots** on the branch you want to update; the workflow commits and pushes the new captures to that branch.
 
 ## Product and technical docs
 

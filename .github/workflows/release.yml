@@ -19,6 +19,9 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
 
+      - name: Run macOS UI tests
+        run: make ui-test
+
       - name: Build and package app
         run: |
           ./Scripts/build-icon.sh

@@ -1,4 +1,4 @@
-.PHONY: build icon package run check clean
+.PHONY: build icon package run check ui-test clean
 
 build:
 	swift build --product CallTock
@@ -14,6 +14,9 @@ run: package
 
 check: build
 	plutil -lint Packaging/Info.plist
+
+ui-test:
+	./Scripts/test-ui.sh
 
 clean:
 	swift package clean

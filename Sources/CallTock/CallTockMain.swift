@@ -66,7 +66,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
     private func showUITestWindow() {
         NSApp.setActivationPolicy(.regular)
         let screen = NSScreen.main
-        let maximumHeight = max(1, (screen?.visibleFrame.height ?? 900) / 2)
+        let maximumHeight = max(1, screen?.visibleFrame.height ?? 900)
         var window: NSWindow?
         let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { height in
             window?.setContentSize(NSSize(width: 380, height: height))

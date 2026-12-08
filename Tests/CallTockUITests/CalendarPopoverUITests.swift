@@ -10,12 +10,12 @@ final class CalendarPopoverUITests: XCTestCase {
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {
         launchApp()
-        let window = app.windows.matching(identifier: "CallTock.Popover").firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "The menu bar popover should be visible. UI hierarchy: \(app.debugDescription)")
-        let designSync = window.descendants(matching: .any)["event-ui-test-design-sync"]
-        let weeklyPlanning = window.descendants(matching: .any)["event-ui-test-weekly-planning"]
-        XCTAssertTrue(designSync.waitForExistence(timeout: 5), "Missing Design sync row. UI hierarchy: \(window.debugDescription)")
-        XCTAssertTrue(weeklyPlanning.exists, "Missing Weekly planning row. UI hierarchy: \(window.debugDescription)")
+        let popover = app.descendants(matching: .any)["CallTock.Popover"]
+        XCTAssertTrue(popover.waitForExistence(timeout: 10), "The menu bar popover should be visible. UI hierarchy: \(app.debugDescription)")
+        let designSync = popover.descendants(matching: .any)["event-ui-test-design-sync"]
+        let weeklyPlanning = popover.descendants(matching: .any)["event-ui-test-weekly-planning"]
+        XCTAssertTrue(designSync.waitForExistence(timeout: 5), "Missing Design sync row. UI hierarchy: \(popover.debugDescription)")
+        XCTAssertTrue(weeklyPlanning.exists, "Missing Weekly planning row. UI hierarchy: \(popover.debugDescription)")
         saveFullscreenScreenshot(named: "popover.png")
     }
 

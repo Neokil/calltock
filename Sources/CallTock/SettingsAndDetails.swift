@@ -398,6 +398,7 @@ struct MeetingReminderView: View {
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("reminder-event-title")
                     Text(event.start.formatted(date: .omitted, time: .shortened))
                         .font(.system(size: 18, weight: .medium, design: .rounded))
                         .foregroundStyle(.white.opacity(0.72))

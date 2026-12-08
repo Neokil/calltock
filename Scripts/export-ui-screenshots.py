@@ -18,7 +18,7 @@ assets_dir.mkdir(parents=True, exist_ok=True)
 
 expected = {
     "popover.png": "popover.png",
-    "calendar-agenda.png": "calendar-agenda.png",
+    "fullscreen-notification.png": "fullscreen-notification.png",
 }
 
 for output_name, attachment_name in expected.items():

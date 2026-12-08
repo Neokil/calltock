@@ -6,32 +6,33 @@ final class CalendarPopoverUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--ui-testing"]
-        app.launch()
-        let hasWindow = app.windows.firstMatch.waitForExistence(timeout: 10)
-        XCTAssertTrue(hasWindow, "The test harness should show the calendar popover. UI hierarchy: \(app.debugDescription)")
     }
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {
-        let window = app.windows.firstMatch
+        launchApp()
+        let window = app.windows.matching(identifier: "CallTock.UITestPopover").firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10), "The test harness should show the calendar popover")
         let designSync = window.descendants(matching: .any)["event-ui-test-design-sync"]
-        let planningReview = window.descendants(matching: .any)["event-ui-test-planning-review"]
+        let weeklyPlanning = window.descendants(matching: .any)["event-ui-test-weekly-planning"]
         XCTAssertTrue(designSync.waitForExistence(timeout: 5), "Missing Design sync row. UI hierarchy: \(window.debugDescription)")
-        XCTAssertTrue(planningReview.exists, "Missing Planning review row. UI hierarchy: \(window.debugDescription)")
+        XCTAssertTrue(weeklyPlanning.exists, "Missing Weekly planning row. UI hierarchy: \(window.debugDescription)")
         saveScreenshot(window, named: "popover.png")
     }
 
-    func testCalendarSelectionShowsAgendaAndSavesScreenshot() throws {
-        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date.now)!
-        let tomorrowLabel = tomorrow.formatted(date: .complete, time: .omitted)
-        let dayButton = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", tomorrowLabel)).firstMatch
-        XCTAssertTrue(dayButton.waitForExistence(timeout: 5), "Tomorrow should be available in the calendar")
-        dayButton.click()
+    func testFullscreenNotificationSavesScreenshot() throws {
+        launchApp(arguments: ["--ui-testing-notification"])
+        let notification = app.windows.matching(identifier: "CallTock.Reminder.0").firstMatch
+        XCTAssertTrue(notification.waitForExistence(timeout: 10), "The full-screen reminder should be visible. UI hierarchy: \(app.debugDescription)")
+        XCTAssertTrue(notification.staticTexts["reminder-event-title"].waitForExistence(timeout: 5), "The reminder should show the meeting title")
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "fullscreen-notification.png"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
 
-        let window = app.windows.firstMatch
-        let weeklyPlanning = window.descendants(matching: .any)["event-ui-test-weekly-planning"]
-        XCTAssertTrue(weeklyPlanning.waitForExistence(timeout: 5), "Missing Weekly planning row. UI hierarchy: \(window.debugDescription)")
-        saveScreenshot(window, named: "calendar-agenda.png")
+    private func launchApp(arguments: [String] = []) {
+        app.launchArguments = ["--ui-testing"] + arguments
+        app.launch()
     }
 
     private func saveScreenshot(_ window: XCUIElement, named name: String) {

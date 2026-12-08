@@ -95,8 +95,6 @@ final class AppState: ObservableObject {
         isConnected = isUITesting || client.isConnected
         if isUITesting {
             let now = Date.now
-            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: now.dayStart) ?? now
-            let tomorrowMorning = Calendar.current.date(bySettingHour: 9, minute: 30, second: 0, of: tomorrow) ?? tomorrow
             let calendarID = "ui-test-calendar"
             calendars = [CalendarSource(id: calendarID, summary: "Sample Calendar", primary: true, accessRole: "owner")]
             events = [
@@ -114,10 +112,10 @@ final class AppState: ObservableObject {
                     status: "confirmed"
                 ),
                 CalendarEvent(
-                    id: "ui-test-planning-review",
+                    id: "ui-test-weekly-planning",
                     calendarID: calendarID,
-                    title: "Planning review",
-                    descriptionText: "A sample agenda event for UI tests.",
+                    title: "Weekly planning",
+                    descriptionText: "Plan the week’s priorities and focus time.",
                     location: nil,
                     start: now.addingTimeInterval(75 * 60),
                     end: now.addingTimeInterval(105 * 60),
@@ -125,21 +123,11 @@ final class AppState: ObservableObject {
                     joinURL: nil,
                     eventURL: nil,
                     status: "confirmed"
-                ),
-                CalendarEvent(
-                    id: "ui-test-weekly-planning",
-                    calendarID: calendarID,
-                    title: "Weekly planning",
-                    descriptionText: "A sample event on the next day.",
-                    location: "Conference room",
-                    start: tomorrowMorning,
-                    end: tomorrowMorning.addingTimeInterval(45 * 60),
-                    isAllDay: false,
-                    joinURL: nil,
-                    eventURL: nil,
-                    status: "confirmed"
                 )
             ]
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-notification") {
+                pendingAlert = events.first
+            }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in

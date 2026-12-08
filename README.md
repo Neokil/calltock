@@ -8,7 +8,7 @@ CallTock is a native macOS menu bar companion for Google Calendar. It keeps the 
 
 <p align="left">
   <img src="Assets/Screenshots/popover.png" alt="CallTock popover with a sample day agenda" width="380">
-  <img src="Assets/Screenshots/calendar-agenda.png" alt="CallTock calendar with the selected day agenda" width="380">
+  <img src="Assets/Screenshots/fullscreen-notification.png" alt="CallTock full-screen meeting reminder" width="600">
 </p>
 
 ## Features

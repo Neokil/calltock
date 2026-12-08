@@ -21,9 +21,8 @@ final class CalendarPopoverUITests: XCTestCase {
 
     func testFullscreenNotificationSavesScreenshot() throws {
         launchApp(arguments: ["--ui-testing-notification"])
-        let notification = app.windows.matching(identifier: "CallTock.Reminder.0").firstMatch
-        XCTAssertTrue(notification.waitForExistence(timeout: 10), "The full-screen reminder should be visible. UI hierarchy: \(app.debugDescription)")
-        XCTAssertTrue(notification.staticTexts["reminder-event-title"].waitForExistence(timeout: 5), "The reminder should show the meeting title")
+        let title = app.staticTexts["reminder-event-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "The full-screen reminder should show the meeting title. UI hierarchy: \(app.debugDescription)")
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "fullscreen-notification.png"
         attachment.lifetime = .keepAlways

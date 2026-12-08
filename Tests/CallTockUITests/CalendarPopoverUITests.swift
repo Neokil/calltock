@@ -40,17 +40,5 @@ final class CalendarPopoverUITests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-
-        let repositoryRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let screenshotDirectory = repositoryRoot.appendingPathComponent("Assets/Screenshots", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: screenshotDirectory, withIntermediateDirectories: true)
-            try screenshot.pngRepresentation.write(to: screenshotDirectory.appendingPathComponent(name))
-        } catch {
-            XCTFail("Could not save screenshot \(name): \(error)")
-        }
     }
 }

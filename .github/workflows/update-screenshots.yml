@@ -19,6 +19,13 @@ jobs:
       - name: Run UI tests and generate screenshots
         run: make ui-test
 
+      - name: Export screenshots from XCTest results
+        run: |
+          xcrun xcresulttool export attachments \
+            --path .build/CallTockUITests.xcresult \
+            --output-path .build/ui-test-attachments
+          python3 Scripts/export-ui-screenshots.py .build/ui-test-attachments
+
       - name: Collect app log
         if: always()
         run: |

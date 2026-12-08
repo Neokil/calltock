@@ -8,7 +8,8 @@ final class CalendarPopoverUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
         app.launch()
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10), "The test harness should show the calendar popover")
+        let hasWindow = app.windows.firstMatch.waitForExistence(timeout: 10)
+        XCTAssertTrue(hasWindow, "The test harness should show the calendar popover. UI hierarchy: \(app.debugDescription)")
     }
 
     func testPopoverShowsTodayAgendaAndSavesScreenshot() throws {

@@ -10,13 +10,14 @@ enum CallTockMain {
     static func main() {
         let debugLoggingEnabled = UserDefaults.standard.object(forKey: "debugLoggingEnabled") as? Bool ?? true
         StandardStreamLog.setEnabled(debugLoggingEnabled)
-        StandardStreamLog.record("Process started; debug logging enabled=\(debugLoggingEnabled)")
+        let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        StandardStreamLog.record("Process started; debug logging enabled=\(debugLoggingEnabled); UI testing=\(isUITesting)")
         let application = NSApplication.shared
         let delegate = CallTockAppDelegate()
         retainedDelegate = delegate
         application.delegate = delegate
         application.setActivationPolicy(
-            ProcessInfo.processInfo.arguments.contains("--ui-testing") ? .regular : .accessory
+            isUITesting ? .regular : .accessory
         )
         application.run()
     }
@@ -57,6 +58,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         }.store(in: &subscriptions)
         updateStatusItem()
         if ProcessInfo.processInfo.arguments.contains("--ui-testing") {
+            StandardStreamLog.record("Showing UI test window")
             showUITestWindow()
         }
     }
@@ -76,6 +78,12 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         testWindow.identifier = NSUserInterfaceItemIdentifier("CallTock.UITestPopover")
+        testWindow.title = "CallTock"
+        testWindow.titleVisibility = .hidden
+        testWindow.titlebarAppearsTransparent = true
+        testWindow.standardWindowButton(.closeButton)?.isHidden = true
+        testWindow.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        testWindow.standardWindowButton(.zoomButton)?.isHidden = true
         testWindow.isReleasedWhenClosed = false
         testWindow.isOpaque = false
         testWindow.backgroundColor = .clear
@@ -86,6 +94,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         window = testWindow
         NSApp.activate(ignoringOtherApps: true)
         testWindow.makeKeyAndOrderFront(nil)
+        StandardStreamLog.record("UI test window visible=\(testWindow.isVisible); policy=\(NSApp.activationPolicy().rawValue)")
     }
 
     @objc private func togglePopover(_ sender: Any?) {

@@ -19,12 +19,21 @@ jobs:
       - name: Run UI tests and generate screenshots
         run: make ui-test
 
+      - name: Collect app log
+        if: always()
+        run: |
+          if [ -f "$HOME/Library/Logs/CallTock/app.log" ]; then
+            cp "$HOME/Library/Logs/CallTock/app.log" .build/CallTock-app.log
+          fi
+
       - name: Upload XCTest results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: CallTock-XCTest-Results
-          path: .build/CallTockUITests.xcresult
+          path: |
+            .build/CallTockUITests.xcresult
+            .build/CallTock-app.log
           if-no-files-found: warn
           retention-days: 14
 

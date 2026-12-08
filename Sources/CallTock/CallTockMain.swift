@@ -125,7 +125,8 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         else {
             StandardStreamLog.record("Popover show requested")
             let screen = button.window?.screen ?? NSScreen.main
-            let maximumHeight = max(1, (screen?.visibleFrame.height ?? 900) / 2)
+            let availableHeight = screen?.visibleFrame.height ?? 900
+            let maximumHeight = max(1, isUITesting ? availableHeight : availableHeight / 2)
             let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { [weak self] height in
                 self?.popover.contentSize = NSSize(width: 380, height: height)
             }

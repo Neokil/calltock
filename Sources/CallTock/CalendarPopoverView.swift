@@ -2,7 +2,13 @@ import AppKit
 import SwiftUI
 
 enum CallTockStyle {
-    static let accent = Color(red: 0.96, green: 0.48, blue: 0.24)
+    static var accent: Color {
+        guard let components = UserDefaults.standard.array(forKey: "accentColorComponents") as? [Double],
+              components.count == 4 else {
+            return Color(red: 0.96, green: 0.48, blue: 0.24)
+        }
+        return Color(.sRGB, red: components[0], green: components[1], blue: components[2], opacity: components[3])
+    }
     static let muted = Color.secondary
     static let card = Color.primary.opacity(0.045)
 }
@@ -33,7 +39,7 @@ struct CalendarPopoverView: View {
             }
             .background(Color(nsColor: .windowBackgroundColor))
             .sheet(item: $state.selectedEvent) { event in
-                EventDetailView(event: event)
+                EventDetailView(event: event, state: state)
                     .frame(minWidth: 380, minHeight: 420)
             }
         }

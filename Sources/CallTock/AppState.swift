@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import ServiceManagement
+import SwiftUI
 
 @MainActor
 final class AppState: ObservableObject {
@@ -32,6 +33,15 @@ final class AppState: ObservableObject {
     }
     @Published var reminderBackgroundTransparency = UserDefaults.standard.object(forKey: "reminderBackgroundTransparency") as? Double ?? 0.35 {
         didSet { UserDefaults.standard.set(reminderBackgroundTransparency, forKey: "reminderBackgroundTransparency") }
+    }
+    @Published var accentColor = AppState.loadAccentColor() {
+        didSet {
+            let color = (NSColor(accentColor).usingColorSpace(.deviceRGB) ?? .systemOrange)
+            UserDefaults.standard.set([
+                Double(color.redComponent), Double(color.greenComponent),
+                Double(color.blueComponent), Double(color.alphaComponent)
+            ], forKey: "accentColorComponents")
+        }
     }
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
     @Published var googleOAuthClientID = AppState.loadOAuthClientID() {
@@ -73,6 +83,14 @@ final class AppState: ObservableObject {
             UserDefaults.standard.removeObject(forKey: "googleOAuthClientID")
         }
         return legacy
+    }
+
+    private static func loadAccentColor() -> Color {
+        guard let components = UserDefaults.standard.array(forKey: "accentColorComponents") as? [Double],
+              components.count == 4 else {
+            return Color(red: 0.96, green: 0.48, blue: 0.24)
+        }
+        return Color(.sRGB, red: components[0], green: components[1], blue: components[2], opacity: components[3])
     }
 
     private func saveOAuthCredential(_ value: String, isSecret: Bool) {

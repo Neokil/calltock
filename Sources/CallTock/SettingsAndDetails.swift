@@ -24,6 +24,11 @@ struct SettingsView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1) }
 
             Form {
+                Section("Appearance") {
+                    ColorPicker("Accent color", selection: $state.accentColor, supportsOpacity: false)
+                        .accessibilityIdentifier("accent-color-picker")
+                }
+
                 Section("Google Calendar") {
                     LabeledContent("Account", value: state.isConnected ? "Connected" : "Not connected")
                     VStack(alignment: .leading, spacing: 5) {
@@ -309,6 +314,8 @@ private struct ReminderTransparencyPreview: View {
 
 struct EventDetailView: View {
     let event: CalendarEvent
+    @ObservedObject var state: AppState
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -322,6 +329,19 @@ struct EventDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel("Close event details")
+                .accessibilityIdentifier("close-event-details")
                 Image(systemName: "calendar")
                     .font(.system(size: 18))
                     .foregroundStyle(CallTockStyle.accent)
@@ -456,6 +476,7 @@ struct MeetingReminderView: View {
                 .controlSize(.large)
             }
             .padding(34)
+            .frame(maxWidth: 660)
             .background(
                 Color(red: 0.035, green: 0.04, blue: 0.055),
                 in: RoundedRectangle(cornerRadius: 24)

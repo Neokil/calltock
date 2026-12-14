@@ -147,6 +147,9 @@ final class AppState: ObservableObject {
             if ProcessInfo.processInfo.arguments.contains("--ui-testing-notification") {
                 pendingAlert = events.first
             }
+            if ProcessInfo.processInfo.arguments.contains("--ui-testing-error") {
+                errorMessage = "Google sign-in expired. Sign in again to refresh your calendars."
+            }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
             Task { @MainActor in
@@ -167,6 +170,7 @@ final class AppState: ObservableObject {
     }
 
     var statusLine: String {
+        if errorMessage != nil { return "ERROR" }
         if isConnected && !hasLoadedInitialData { return "Loading..." }
         if let active = activeMeeting {
             let remaining = max(0, Int(ceil(active.end.timeIntervalSinceNow / 60)))
@@ -185,6 +189,7 @@ final class AppState: ObservableObject {
     }
 
     var statusAccessibilityLabel: String {
+        if errorMessage != nil { return "CallTock error. Open the calendar for details." }
         if let active = activeMeeting {
             let next = nextMeeting(after: active)
             if let next {
@@ -257,7 +262,6 @@ final class AppState: ObservableObject {
             errorMessage = "Enter the OAuth client secret from Google Cloud before signing in."
             return
         }
-        errorMessage = nil
         do {
             try await client.connect(
                 clientID: googleOAuthClientID.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -297,7 +301,6 @@ final class AppState: ObservableObject {
         }
         guard isConnected else { return }
         isRefreshing = true
-        errorMessage = nil
         do {
             calendars = try await client.calendars()
             if !hasCalendarSelection {
@@ -309,6 +312,7 @@ final class AppState: ObservableObject {
             }
             try await fetchEvents()
             lastRefresh = .now
+            errorMessage = nil
             evaluateReminders()
         } catch {
             errorMessage = error.localizedDescription

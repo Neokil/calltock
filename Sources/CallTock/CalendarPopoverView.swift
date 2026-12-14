@@ -27,6 +27,12 @@ struct CalendarPopoverView: View {
                 header
                 ScrollView {
                     VStack(alignment: .leading, spacing: 9) {
+                        if let error = state.errorMessage {
+                            Label(error, systemImage: "exclamationmark.triangle.fill")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.orange)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         monthPicker
                         monthGrid
                         agenda
@@ -52,9 +58,10 @@ struct CalendarPopoverView: View {
         let calendarHeight = 12 + 14 + rows * 25 + max(0, rows - 1) * 2 + 12
         let eventCount = state.visibleSelectedDayEvents.count
         let agendaContent = eventCount == 0 ? 48 : CGFloat(eventCount) * 41 + CGFloat(max(0, eventCount - 1)) * 4
-        let agendaHeight = 20 + 8 + agendaContent + (state.isConnected ? 0 : 88) + (state.errorMessage == nil ? 0 : 34)
+        let agendaHeight = 20 + 8 + agendaContent + (state.isConnected ? 0 : 88)
+        let errorHeight: CGFloat = state.errorMessage == nil ? 0 : 34
         // Keep a little spare room for the hosting view's measured header, footer, and row spacing.
-        let naturalHeight = 46 + 17 + 27 + 8 + calendarHeight + 8 + agendaHeight + 45 + 42
+        let naturalHeight = 46 + 17 + 27 + 8 + calendarHeight + 8 + agendaHeight + errorHeight + 45 + 42
         return min(maxHeight, naturalHeight)
     }
 
@@ -216,12 +223,6 @@ struct CalendarPopoverView: View {
             }
             if !state.isConnected {
                 connectCard
-            }
-            if let error = state.errorMessage {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -29,6 +29,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
     private let state = AppState()
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
+    private var errorPanel: NSPanel?
     private var uiTestDocumentWindow: NSWindow?
     private var subscriptions = Set<AnyCancellable>()
     private var alertPresenter: ReminderAlertPresenter!
@@ -51,6 +52,20 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         alertPresenter = ReminderAlertPresenter()
 
         state.$clockTick.receive(on: RunLoop.main).sink { [weak self] _ in self?.updateStatusItem() }.store(in: &subscriptions)
+        state.$errorMessage
+            .map { $0 != nil }
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] hasError in
+                guard let self else { return }
+                self.updateStatusItem()
+                if !hasError {
+                    self.errorPanel?.close()
+                } else if self.state.errorMessage != nil {
+                    self.presentErrorAlert()
+                }
+            }
+            .store(in: &subscriptions)
         state.$pendingAlert.receive(on: RunLoop.main).sink { [weak self] event in
             guard let self else { return }
             StandardStreamLog.record("Pending reminder changed; present=\(event != nil)")
@@ -62,7 +77,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             StandardStreamLog.record("Showing UI test window")
             if ProcessInfo.processInfo.arguments.contains("--ui-testing-notification") {
                 showUITestDocumentWindow()
-            } else {
+            } else if !ProcessInfo.processInfo.arguments.contains("--ui-testing-error") {
                 DispatchQueue.main.async { [weak self] in self?.togglePopover(nil) }
             }
         }
@@ -123,6 +138,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             popover.performClose(sender)
         }
         else {
+            errorPanel?.close()
             StandardStreamLog.record("Popover show requested")
             let screen = button.window?.screen ?? NSScreen.main
             let availableHeight = screen?.visibleFrame.height ?? 900
@@ -153,11 +169,44 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem?.button else { return }
         button.title = state.statusLine
         button.setAccessibilityLabel(state.statusAccessibilityLabel)
-        if !state.isConnected {
+        if state.errorMessage != nil {
+            button.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "CallTock error")
+        } else if !state.isConnected {
             button.image = NSImage(systemSymbolName: "calendar.badge.exclamationmark", accessibilityDescription: "CallTock disconnected")
         } else {
             button.image = NSImage(systemSymbolName: state.isPaused ? "pause.circle" : "clock", accessibilityDescription: "CallTock")
         }
+    }
+
+    private func presentErrorAlert() {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        panel.title = "CallTock"
+        panel.isReleasedWhenClosed = false
+        let content = NSHostingView(rootView: VStack(alignment: .leading, spacing: 12) {
+            Label("CallTock needs attention", systemImage: "exclamationmark.triangle.fill")
+                .font(.headline)
+            Text("Something went wrong. Open the CallTock menu to see the full error and investigate.")
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("OK") { [weak panel] in panel?.close() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Show Details") { [weak self, weak panel] in
+                    panel?.close()
+                    guard let self, !self.popover.isShown else { return }
+                    self.togglePopover(nil)
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 350))
+        panel.contentView = content
+        panel.setContentSize(content.fittingSize)
+        panel.center()
+        errorPanel = panel
+        NSApp.activate(ignoringOtherApps: true)
+        panel.makeKeyAndOrderFront(nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

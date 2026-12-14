@@ -19,6 +19,20 @@ final class CalendarPopoverUITests: XCTestCase {
         saveFullscreenScreenshot(named: "popover.png")
     }
 
+    func testErrorAlertsWithPopoverClosedAndShowsFullDetails() {
+        launchApp(arguments: ["--ui-testing-error"])
+        let showDetails = app.buttons["Show Details"]
+        XCTAssertTrue(showDetails.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["CallTock needs attention"].exists)
+
+        let popover = app.descendants(matching: .any)["CallTock.Popover"]
+        XCTAssertFalse(popover.exists)
+        showDetails.click()
+        XCTAssertTrue(popover.waitForExistence(timeout: 5))
+        XCTAssertTrue(popover.staticTexts["ERROR"].exists)
+        XCTAssertTrue(popover.staticTexts["Google sign-in expired. Sign in again to refresh your calendars."].exists)
+    }
+
     func testFullscreenNotificationSavesScreenshot() throws {
         launchApp(arguments: ["--ui-testing-notification"])
         let title = app.staticTexts["reminder-event-title"]

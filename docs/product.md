@@ -43,6 +43,7 @@ Mac users who use Google Calendar for work and want a quick, persistent view of 
 - A persistent menu bar icon opens the app's calendar popover.
 - The item shows a concise countdown to the next upcoming event (for example, `12m`); available space and macOS menu bar behavior may require a compact icon-plus-text treatment.
 - When no upcoming event is available, show a neutral state such as a calendar icon without a countdown.
+- When CallTock encounters an error, the menu bar shows `ERROR` and a macOS alert prompts the user to investigate. The calendar popover shows the full error. Automatic refresh retries keep the error visible until recovery and avoid repeating the alert while the error persists.
 - During an active event, show how much time remains. If another meeting is next, also show when it starts and the free time between the current event's end and the next event. For example: `Ends in 12m · Next in 27m · 15m break`. Handle overlapping events without showing a negative break.
 - Update the countdown once per minute and immediately after calendar refreshes, event starts, or event ends.
 - Make the item accessible to VoiceOver with a label that describes the active event's remaining time and, when available, the next event title, start time, and break length.

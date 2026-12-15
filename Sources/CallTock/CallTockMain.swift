@@ -24,7 +24,7 @@ enum CallTockMain {
 }
 
 @MainActor
-final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
+final class CallTockAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let isUITesting = ProcessInfo.processInfo.arguments.contains("--ui-testing")
     private let state = AppState()
     private let popover = NSPopover()
@@ -46,6 +46,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
         }
 
         popover.behavior = isUITesting ? .applicationDefined : .transient
+        popover.delegate = self
         // Avoid AppKit's window transform animation path, which has appeared in
         // recent crash stacks while its animation objects are being released.
         popover.animates = false
@@ -143,6 +144,7 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
             let screen = button.window?.screen ?? NSScreen.main
             let availableHeight = screen?.visibleFrame.height ?? 900
             let maximumHeight = max(1, isUITesting ? availableHeight : availableHeight / 2)
+            state.prepareCalendarPopover()
             let content = CalendarPopoverView(state: state, maxHeight: maximumHeight) { [weak self] height in
                 self?.popover.contentSize = NSSize(width: 380, height: height)
             }
@@ -163,6 +165,10 @@ final class CallTockAppDelegate: NSObject, NSApplicationDelegate {
                 popoverWindow.makeKey()
             }
         }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        state.calendarPopoverDidClose()
     }
 
     private func updateStatusItem() {

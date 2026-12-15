@@ -54,7 +54,7 @@ Clicking the menu bar item opens a compact popover, inspired by Itsycal's menu b
 
 - Show a month grid with clear previous/next month navigation and an obvious today marker.
 - Mark dates that contain events.
-- Selecting a date shows that day's agenda in chronological order; default selection is today. On today's agenda, events that have ended are collapsed by default, with a way to expand them.
+- Selecting a date shows that day's agenda in chronological order. The popover opens on today by default. If you select another day, reopening within two minutes of closing keeps that date and shows its month. On today's agenda, events that have ended are collapsed by default, with a way to expand them.
 - Each agenda item shows its time, title, location when available, and a join action when a meeting URL is available.
 - Selecting an event shows its details, including description, start/end time, and location when available. Show a Join button in the details; disable it and explain why when no meeting link is available.
 - Include a refresh status and a way to open Google Calendar for the selected event/day.

@@ -16,7 +16,7 @@ final class AppState: ObservableObject {
     @Published private(set) var lastRefresh: Date?
     @Published private(set) var clockTick = Date.now
     @Published var errorMessage: String?
-    @Published var selectedDate = Date.now.dayStart
+    @Published private(set) var selectedDate = Date.now.dayStart
     @Published var selectedEvent: CalendarEvent?
     @Published var showPastEvents = false
     @Published var isPaused = UserDefaults.standard.bool(forKey: "remindersPaused") {
@@ -70,6 +70,8 @@ final class AppState: ObservableObject {
     private var timer: Timer?
     private var reminderTimer: Timer?
     private var lastRefreshAttempt: Date = .distantPast
+    private var hasTemporaryDateSelection = false
+    private var dateSelectionExpiresAt: ContinuousClock.Instant?
 
     private static func loadOAuthClientID() -> String {
         if ProcessInfo.processInfo.arguments.contains("--ui-testing") { return "" }
@@ -229,10 +231,25 @@ final class AppState: ObservableObject {
         hasCalendarSelection ? selectedCalendarIDs : []
     }
 
-    func selectDate(_ date: Date) {
-        selectedDate = Calendar.current.startOfDay(for: date)
+    func selectDate(_ date: Date, today: Date = .now) {
+        let calendar = Calendar.current
+        selectedDate = calendar.startOfDay(for: date)
+        hasTemporaryDateSelection = !calendar.isDate(date, inSameDayAs: today)
         showPastEvents = false
         selectedEvent = nil
+    }
+
+    func prepareCalendarPopover(today: Date = .now, instant: ContinuousClock.Instant = .now) {
+        let expiresAt = dateSelectionExpiresAt
+        dateSelectionExpiresAt = nil
+        if let expiresAt, instant < expiresAt { return }
+        hasTemporaryDateSelection = false
+        guard selectedDate != today.dayStart else { return }
+        selectDate(today, today: today)
+    }
+
+    func calendarPopoverDidClose(at instant: ContinuousClock.Instant = .now) {
+        dateSelectionExpiresAt = hasTemporaryDateSelection ? instant.advanced(by: .seconds(120)) : nil
     }
 
     func isCalendarEnabled(_ calendar: CalendarSource) -> Bool {

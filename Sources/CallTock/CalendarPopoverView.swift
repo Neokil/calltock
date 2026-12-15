@@ -16,10 +16,17 @@ enum CallTockStyle {
 struct CalendarPopoverView: View {
     @ObservedObject var state: AppState
     let maxHeight: CGFloat
-    var onPreferredHeightChange: (CGFloat) -> Void = { _ in }
-    @State private var displayedMonth = Date.now.dayStart
+    let onPreferredHeightChange: (CGFloat) -> Void
+    @State private var displayedMonth: Date
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 2), count: 7)
+
+    init(state: AppState, maxHeight: CGFloat, onPreferredHeightChange: @escaping (CGFloat) -> Void) {
+        self.state = state
+        self.maxHeight = maxHeight
+        self.onPreferredHeightChange = onPreferredHeightChange
+        _displayedMonth = State(initialValue: state.selectedDate)
+    }
 
     var body: some View {
         NavigationStack {
@@ -120,8 +127,9 @@ struct CalendarPopoverView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .frame(maxWidth: .infinity)
             Button("Today") {
-                displayedMonth = Date.now.dayStart
-                state.selectDate(.now)
+                let today = Date.now
+                displayedMonth = today
+                state.selectDate(today, today: today)
             }
             .font(.system(size: 12, weight: .medium))
             .buttonStyle(.plain)

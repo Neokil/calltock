@@ -59,7 +59,7 @@ final class AppState: ObservableObject {
         }
     }
     @Published private(set) var oauthCredentialStorageError: String?
-    @Published var pendingAlert: CalendarEvent?
+    @Published private(set) var pendingAlert: CalendarEvent?
 
     private let client: GoogleCalendarClient
     private var selectedCalendarIDs = Set(UserDefaults.standard.stringArray(forKey: "selectedCalendarIDs") ?? [])
@@ -67,6 +67,7 @@ final class AppState: ObservableObject {
     private var dismissedEventIDs = Set(UserDefaults.standard.stringArray(forKey: "dismissedEventIDs") ?? [])
     private var startReminderIDs = Set(UserDefaults.standard.stringArray(forKey: "startReminderIDs") ?? [])
     private var snoozedUntil: [String: Date] = UserDefaults.standard.dictionary(forKey: "snoozedUntil") as? [String: Date] ?? [:]
+    private var testReminder: (event: CalendarEvent, remindAt: Date?)?
     private var timer: Timer?
     private var reminderTimer: Timer?
     private var lastRefreshAttempt: Date = .distantPast
@@ -297,6 +298,7 @@ final class AppState: ObservableObject {
         isConnected = false
         calendars = []
         events = []
+        testReminder = nil
         pendingAlert = nil
         selectedEvent = nil
         dismissedEventIDs = []
@@ -371,36 +373,73 @@ final class AppState: ObservableObject {
 
     func setPaused(_ value: Bool) { isPaused = value }
 
+    func showTestPopup() {
+        guard pendingAlert == nil else { return }
+        let start = Date.now.addingTimeInterval(TimeInterval(max(1, reminderLeadMinutes)) * 60)
+        let event = CalendarEvent(
+            id: UUID().uuidString,
+            calendarID: "",
+            title: "Test meeting",
+            descriptionText: "",
+            location: nil,
+            start: start,
+            end: start.addingTimeInterval(30 * 60),
+            isAllDay: false,
+            joinURL: nil,
+            eventURL: nil,
+            status: "confirmed"
+        )
+        testReminder = (event, nil)
+        pendingAlert = event
+    }
+
+    func isTestReminder(_ event: CalendarEvent) -> Bool {
+        testReminder?.event.id == event.id
+    }
+
     func dismissAlert() {
         guard let event = pendingAlert else { return }
-        dismissedEventIDs.insert(event.id)
-        persistHandledState()
+        if isTestReminder(event) {
+            testReminder = nil
+        } else {
+            dismissedEventIDs.insert(event.id)
+            persistHandledState()
+        }
         pendingAlert = nil
     }
 
     func joinAlert() {
-        guard let event = pendingAlert, let url = event.joinURL else { return }
-        NSWorkspace.shared.open(url)
-        dismissedEventIDs.insert(event.id)
-        persistHandledState()
-        pendingAlert = nil
+        guard let event = pendingAlert else { return }
+        if !isTestReminder(event) {
+            guard let url = event.joinURL else { return }
+            NSWorkspace.shared.open(url)
+        }
+        dismissAlert()
     }
 
     func snoozeAlert(seconds: Int) {
         guard let event = pendingAlert else { return }
         let proposed = Date.now.addingTimeInterval(TimeInterval(seconds))
         guard proposed < event.start else { return }
-        snoozedUntil[event.id] = proposed
-        UserDefaults.standard.set(snoozedUntil, forKey: "snoozedUntil")
+        if isTestReminder(event) {
+            testReminder?.remindAt = proposed
+        } else {
+            snoozedUntil[event.id] = proposed
+            UserDefaults.standard.set(snoozedUntil, forKey: "snoozedUntil")
+        }
         pendingAlert = nil
     }
 
     func remindAtStart() {
-        guard let event = pendingAlert else { return }
-        startReminderIDs.insert(event.id)
-        UserDefaults.standard.set(Array(startReminderIDs), forKey: "startReminderIDs")
-        snoozedUntil.removeValue(forKey: event.id)
-        UserDefaults.standard.set(snoozedUntil, forKey: "snoozedUntil")
+        guard let event = pendingAlert, Date.now < event.start else { return }
+        if isTestReminder(event) {
+            testReminder?.remindAt = event.start
+        } else {
+            startReminderIDs.insert(event.id)
+            UserDefaults.standard.set(Array(startReminderIDs), forKey: "startReminderIDs")
+            snoozedUntil.removeValue(forKey: event.id)
+            UserDefaults.standard.set(snoozedUntil, forKey: "snoozedUntil")
+        }
         pendingAlert = nil
     }
 
@@ -416,26 +455,37 @@ final class AppState: ObservableObject {
     }
 
     private func evaluateReminders() {
-        guard !isPaused, pendingAlert == nil, reminderLeadMinutes > 0 else { return }
+        if let pendingAlert, !isTestReminder(pendingAlert) { return }
         let now = Date.now
+        if let event = nextScheduledReminder(at: now) {
+            testReminder = nil
+            pendingAlert = event
+        } else if let testReminder, let remindAt = testReminder.remindAt, now >= remindAt {
+            self.testReminder?.remindAt = nil
+            pendingAlert = testReminder.event
+        }
+    }
+
+    private func nextScheduledReminder(at now: Date) -> CalendarEvent? {
+        guard !isPaused, reminderLeadMinutes > 0 else { return nil }
         for event in events where !event.isAllDay && !event.isDeclined && event.end > now {
             guard !dismissedEventIDs.contains(event.id) else { continue }
             if let snooze = snoozedUntil[event.id] {
-                if now >= snooze && now < event.start { pendingAlert = event; return }
+                if now >= snooze && now < event.start { return event }
                 continue
             }
             if startReminderIDs.contains(event.id) {
                 if now >= event.start && now < event.start.addingTimeInterval(30) {
-                    pendingAlert = event
                     startReminderIDs.remove(event.id)
                     UserDefaults.standard.set(Array(startReminderIDs), forKey: "startReminderIDs")
-                    return
+                    return event
                 }
                 continue
             }
             let trigger = event.start.addingTimeInterval(TimeInterval(-reminderLeadMinutes * 60))
-            if now >= trigger && now < event.start { pendingAlert = event; return }
+            if now >= trigger && now < event.start { return event }
         }
+        return nil
     }
 
     private func persistHandledState() {

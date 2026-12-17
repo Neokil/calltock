@@ -66,6 +66,7 @@ The popover is for quick inspection, not a full calendar editor.
 ### Meeting reminders
 
 - Show a full-screen or screen-filling alert before an upcoming event, with the event title, start time, and time remaining.
+- Update the countdown live, switching from minutes to seconds under one minute. After the start time, show elapsed seconds in red.
 - Default reminder timing: 1 minute before the event. The user can change the global reminder lead time in settings; per-event reminder overrides are out of scope for v1.
 - Provide **Join meeting** when the event includes a valid web meeting URL. Open the link in the default browser.
 - Provide **Dismiss** and **Remind me later** actions. Snooze should offer a small set of useful intervals and must not schedule an alert after the event begins. Include **Remind me at start**, which shows the same alert at the event's start time.
@@ -84,6 +85,7 @@ First-version settings should include:
 - Google account status, reconnect, and disconnect.
 - Reminder lead time (including off).
 - Alert sound and mute control.
+- **Test popup** opens a sample reminder using the current popup settings, including when scheduled reminders are paused or off.
 - Pause alerts until resumed, with a clear indication when paused.
 - Calendar refresh interval, with a sensible default and manual refresh.
 - Launch at login (opt-in).

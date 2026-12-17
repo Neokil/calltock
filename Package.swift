@@ -12,6 +12,7 @@ let package = Package(
             name: "CallTock",
             path: "Sources/CallTock",
             swiftSettings: [.swiftLanguageMode(.v5)]
-        )
+        ),
+        .testTarget(name: "CallTockTests", dependencies: ["CallTock"])
     ]
 )

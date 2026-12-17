@@ -119,44 +119,46 @@ struct SettingsView: View {
                             Text("Every 30 minutes").tag(30)
                         }
                     }
+                }
 
-                    Section("Meeting reminders") {
-                        Picker("Remind me", selection: $state.reminderLeadMinutes) {
-                            Text("Off").tag(0)
-                            ForEach([1, 2, 3, 5, 10, 15, 30], id: \.self) { minutes in
-                                Text("\(minutes) minute\(minutes == 1 ? "" : "s") before").tag(minutes)
-                            }
+                Section("Meeting reminders") {
+                    Picker("Remind me", selection: $state.reminderLeadMinutes) {
+                        Text("Off").tag(0)
+                        ForEach([1, 2, 3, 5, 10, 15, 30], id: \.self) { minutes in
+                            Text("\(minutes) minute\(minutes == 1 ? "" : "s") before").tag(minutes)
                         }
-                        Toggle("Play a sound", isOn: $state.playSound)
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("Background transparency")
-                                Spacer()
-                                Text("\(Int(state.reminderBackgroundTransparency * 100))%")
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
-                            Slider(value: $state.reminderBackgroundTransparency, in: 0...1) { isEditing in
-                                if isEditing {
-                                    transparencyPreviewPresenter.show(state: state, settingsWindow: NSApp.keyWindow)
-                                } else {
-                                    transparencyPreviewPresenter.dismiss()
-                                }
-                            }
-                            HStack {
-                                Text("Opaque")
-                                Spacer()
-                                Text("Transparent")
-                            }
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                        }
-                        Toggle("Pause all reminders", isOn: $state.isPaused)
-                        Toggle("Launch at login", isOn: Binding(
-                            get: { state.launchAtLogin },
-                            set: { state.setLaunchAtLogin($0) }
-                        ))
                     }
+                    Toggle("Play a sound", isOn: $state.playSound)
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("Background transparency")
+                            Spacer()
+                            Text("\(Int(state.reminderBackgroundTransparency * 100))%")
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        Slider(value: $state.reminderBackgroundTransparency, in: 0...1) { isEditing in
+                            if isEditing {
+                                transparencyPreviewPresenter.show(state: state, settingsWindow: NSApp.keyWindow)
+                            } else {
+                                transparencyPreviewPresenter.dismiss()
+                            }
+                        }
+                        HStack {
+                            Text("Opaque")
+                            Spacer()
+                            Text("Transparent")
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    }
+                    Toggle("Pause all reminders", isOn: $state.isPaused)
+                    Button("Test popup") { state.showTestPopup() }
+                        .disabled(state.pendingAlert != nil)
+                    Toggle("Launch at login", isOn: Binding(
+                        get: { state.launchAtLogin },
+                        set: { state.setLaunchAtLogin($0) }
+                    ))
                 }
 
                 if let error = state.errorMessage {
@@ -286,7 +288,7 @@ private struct ReminderTransparencyPreview: View {
                 Text("10:30 AM")
                     .font(.system(size: 18, weight: .medium, design: .rounded))
                     .foregroundStyle(.white.opacity(0.72))
-                Text("Starts in 1 minute")
+                Text("Meeting starts in 1 minute")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
                 HStack(spacing: 9) {
@@ -399,88 +401,12 @@ struct MeetingReminderView: View {
     let event: CalendarEvent
     @ObservedObject var state: AppState
 
-    private var remaining: Int { max(0, Int(ceil(event.start.timeIntervalSinceNow / 60))) }
-    private var secondsRemaining: TimeInterval { event.start.timeIntervalSinceNow }
-
     var body: some View {
         VStack {
             Spacer()
-            VStack(spacing: 22) {
-                Image(systemName: "clock.badge.exclamationmark")
-                    .font(.system(size: 38, weight: .light))
-                    .foregroundStyle(CallTockStyle.accent)
-                VStack(spacing: 7) {
-                    Text("Your meeting is coming up")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.7))
-                    Text(event.title)
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("reminder-event-title")
-                    Text(event.start.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: 18, weight: .medium, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.72))
-                    if remaining > 0 {
-                        Text("Starts in \(remaining) minute\(remaining == 1 ? "" : "s")")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.55))
-                    } else {
-                        Text("Starting now")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.55))
-                    }
-                    if let location = event.location, !location.isEmpty {
-                        Label(location, systemImage: "mappin.and.ellipse")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.55))
-                            .padding(.top, 3)
-                    }
-                }
-                HStack(spacing: 9) {
-                    if event.joinURL != nil {
-                        Button {
-                            state.joinAlert()
-                        } label: {
-                            Label("Join meeting", systemImage: "video.fill")
-                                .frame(minWidth: 150)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(CallTockStyle.accent)
-                        .keyboardShortcut(.defaultAction)
-                    }
-                    Menu {
-                        if secondsRemaining > 30 {
-                            Button("Remind me in 30 seconds") { state.snoozeAlert(seconds: 30) }
-                        }
-                        if secondsRemaining > 60 {
-                            Button("Remind me in 1 minute") { state.snoozeAlert(seconds: 60) }
-                        }
-                        if secondsRemaining > 300 {
-                            Button("Remind me in 5 minutes") { state.snoozeAlert(seconds: 300) }
-                        }
-                        if secondsRemaining > 600 {
-                            Button("Remind me in 10 minutes") { state.snoozeAlert(seconds: 600) }
-                        }
-                        Button("Remind me at start") { state.remindAtStart() }
-                    } label: {
-                        Label("Remind me later", systemImage: "clock.arrow.circlepath")
-                            .frame(minWidth: 145)
-                    }
-                    .menuStyle(.borderlessButton)
-                    Button("Dismiss") { state.dismissAlert() }
-                        .buttonStyle(.bordered)
-                        .keyboardShortcut(.cancelAction)
-                }
-                .controlSize(.large)
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                reminderCard(timing: MeetingReminderTiming(secondsUntilStart: event.start.timeIntervalSince(context.date)))
             }
-            .padding(34)
-            .frame(maxWidth: 660)
-            .background(
-                Color(red: 0.035, green: 0.04, blue: 0.055),
-                in: RoundedRectangle(cornerRadius: 24)
-            )
             Spacer()
         }
         .padding(42)
@@ -491,5 +417,81 @@ struct MeetingReminderView: View {
         )
         .preferredColorScheme(.dark)
         .accessibilityElement(children: .contain)
+    }
+
+    private func reminderCard(timing: MeetingReminderTiming) -> some View {
+        VStack(spacing: 22) {
+            Image(systemName: "clock.badge.exclamationmark")
+                .font(.system(size: 38, weight: .light))
+                .foregroundStyle(CallTockStyle.accent)
+            VStack(spacing: 7) {
+                Text(timing.hasStarted ? "Your meeting is underway" : "Your meeting is coming up")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                Text(event.title)
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reminder-event-title")
+                Text(event.start.formatted(date: .omitted, time: .shortened))
+                    .font(.system(size: 18, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.72))
+                Text(timing.message)
+                    .font(.system(size: 13, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(timing.hasStarted ? Color.red : Color.white.opacity(0.55))
+                if let location = event.location, !location.isEmpty {
+                    Label(location, systemImage: "mappin.and.ellipse")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .padding(.top, 3)
+                }
+            }
+            HStack(spacing: 9) {
+                if event.joinURL != nil || state.isTestReminder(event) {
+                    Button {
+                        state.joinAlert()
+                    } label: {
+                        Label("Join meeting", systemImage: "video.fill")
+                            .frame(minWidth: 150)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(CallTockStyle.accent)
+                    .keyboardShortcut(.defaultAction)
+                }
+                if !timing.hasStarted {
+                    Menu {
+                        if timing.secondsUntilStart > 30 {
+                            Button("Remind me in 30 seconds") { state.snoozeAlert(seconds: 30) }
+                        }
+                        if timing.secondsUntilStart > 60 {
+                            Button("Remind me in 1 minute") { state.snoozeAlert(seconds: 60) }
+                        }
+                        if timing.secondsUntilStart > 300 {
+                            Button("Remind me in 5 minutes") { state.snoozeAlert(seconds: 300) }
+                        }
+                        if timing.secondsUntilStart > 600 {
+                            Button("Remind me in 10 minutes") { state.snoozeAlert(seconds: 600) }
+                        }
+                        Button("Remind me at start") { state.remindAtStart() }
+                    } label: {
+                        Label("Remind me later", systemImage: "clock.arrow.circlepath")
+                            .frame(minWidth: 145)
+                    }
+                    .menuStyle(.borderlessButton)
+                }
+                Button("Dismiss") { state.dismissAlert() }
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
+            }
+            .controlSize(.large)
+        }
+        .padding(34)
+        .frame(maxWidth: 660)
+        .background(
+            Color(red: 0.035, green: 0.04, blue: 0.055),
+            in: RoundedRectangle(cornerRadius: 24)
+        )
     }
 }

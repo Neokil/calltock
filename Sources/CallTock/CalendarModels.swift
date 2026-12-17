@@ -27,6 +27,26 @@ struct CalendarEvent: Identifiable, Hashable {
     var hasEnded: Bool { end < .now }
 }
 
+struct MeetingReminderTiming {
+    let secondsUntilStart: TimeInterval
+
+    var hasStarted: Bool { secondsUntilStart <= 0 }
+
+    var message: String {
+        if hasStarted {
+            let seconds = Int(-secondsUntilStart)
+            if seconds == 0 { return "Meeting started just now" }
+            return "Meeting started \(seconds) second\(seconds == 1 ? "" : "s") ago"
+        }
+        if secondsUntilStart < 60 {
+            let seconds = max(1, Int(secondsUntilStart))
+            return "Meeting starts in \(seconds) second\(seconds == 1 ? "" : "s")"
+        }
+        let minutes = Int(ceil(secondsUntilStart / 60))
+        return "Meeting starts in \(minutes) minute\(minutes == 1 ? "" : "s")"
+    }
+}
+
 enum GoogleCalendarError: LocalizedError {
     case missingClientID
     case missingCredentials
